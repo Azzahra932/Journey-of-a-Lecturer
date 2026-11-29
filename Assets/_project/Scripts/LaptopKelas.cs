@@ -50,6 +50,7 @@ public class LaptopKelas : MonoBehaviour
     private bool level2Aktif = false;      // True setelah MasukLevel2() dipanggil
     private bool mengajarLevel2Dilaporkan = false;   // True setelah event mengajar pertama level 2 dipanggil
     private bool mengajarLevel1Dilaporkan = false;   // True setelah event mengajar pertama level 1 dipanggil
+    private bool cooldownDibatalkan = false;         // True kalau Level 2 dimulai saat mengajar level 1 masih berjalan: cooldown tidak dimulai
 
     [Header("Efek Layar Laptop")]
     public SpriteRenderer spriteLaptop;    // kosong = ambil dari objek ini
@@ -165,7 +166,36 @@ public class LaptopKelas : MonoBehaviour
 
         if (panahKeRuangDosen != null) panahKeRuangDosen.SetActive(false);
 
-        Debug.Log("[LaptopKelas] Level 2: tutorial memakai box level 2, tanpa panah.");
+        // Cooldown (baterai mengisi) dari level 1 diputus: laptop langsung siap dipakai, mulai dari penuh
+        ResetStatusLaptop();
+
+        Debug.Log("[LaptopKelas] Level 2: tutorial memakai box level 2, tanpa panah. Cooldown level 1 diputus, laptop siap.");
+    }
+
+    // Membatalkan cooldown / pekerjaan yang masih berjalan dan mengembalikan laptop ke keadaan siap (layar terang, tanpa baterai)
+    private void ResetStatusLaptop()
+    {
+        HentikanSuaraKetik();
+
+        if (status == Status.Menyelesaikan)
+        {
+            // Mengajar level 1 sedang di tahap akhir (tutorial / reward): tahap itu dibiarkan selesai,
+            // tapi cooldown tidak dimulai setelahnya
+            cooldownDibatalkan = true;
+            return;
+        }
+
+        status = Status.Siap;
+        progressTimer = 0f;
+        cooldownSelesaiPada = 0f;
+        cooldownDibatalkan = false;
+
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCountdown != null) teksCountdown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
     }
 
     // ---------- Sound effect mengetik ----------
@@ -353,6 +383,14 @@ public class LaptopKelas : MonoBehaviour
         {
             mengajarLevel2Dilaporkan = true;
             saatMengajarPertamaLevel2Selesai.Invoke();
+        }
+
+        // Level 2 sudah dimulai saat mengajar level 1 masih berjalan: tidak ada cooldown, laptop langsung siap
+        if (cooldownDibatalkan)
+        {
+            cooldownDibatalkan = false;
+            status = Status.Siap;
+            yield break;
         }
 
         MulaiCooldown();

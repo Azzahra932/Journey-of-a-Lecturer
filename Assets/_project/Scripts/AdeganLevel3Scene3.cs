@@ -61,6 +61,12 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
     public float durasiBar = 5f;                // Lama bar berputar (detik)
 
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
+
     [Header("Hasil Setelah Bar Selesai")]
     public int jumlahPoin = 15;                 // Poin yang didapat
     public int indexReward = -1;                // Nomor reward di RewardManager. -1 = pakai Box Reward di bawah (kalau diisi)
@@ -141,6 +147,36 @@ public class AdeganLevel3Scene3 : MonoBehaviour
         AdeganLevel3Scene3[] semua = FindObjectsByType<AdeganLevel3Scene3>(FindObjectsSortMode.None);
         if (semua.Length > 1)
             Debug.LogWarning("[Adegan L3-S3] Ada " + semua.Length + " objek yang memasang script AdeganLevel3Scene3. Pakai satu saja.");
+    }
+
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D: sama keras di mana pun posisi kamera
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
     }
 
     // Lingkaran kuning di tab Scene (saat objek ini dipilih): area adegan mulai
@@ -414,6 +450,9 @@ public class AdeganLevel3Scene3 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        // Suara mulai bersamaan dengan bar berputar
+        MulaiSuaraBar();
+
         float timerBar = 0f;
         while (timerBar < durasiBar)
         {
@@ -421,6 +460,9 @@ public class AdeganLevel3Scene3 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timerBar / durasiBar;
             yield return null;
         }
+
+        // Suara berhenti saat bar penuh
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

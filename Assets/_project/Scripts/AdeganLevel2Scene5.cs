@@ -22,6 +22,10 @@ public class AdeganLevel2Scene5 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 4 dulu
 
+    [Header("Level Podium")]
+    public bool hanyaDiLevelTertentu = true;    // true = podium hanya berfungsi di level di bawah (level lain: tidak bisa dipakai, panah tidak muncul)
+    public int levelPodium = 2;                 // Level tempat podium berfungsi (dibaca dari DaftarMisi.levelAktif). Tes di level lain: pakai menu "Tes Adegan"
+
     [Header("Podium (MC mendekat, lalu tekan tombol)")]
     public Transform titikPodium;               // Objek kosong di tempat MC berdiri saat menyampaikan materi (di belakang podium)
     public float jarakPodium = 1.2f;            // Jarak MC ke titik podium supaya Space bisa ditekan (lingkaran kuning terlihat di Scene saat objek ini dipilih)
@@ -209,6 +213,14 @@ public class AdeganLevel2Scene5 : MonoBehaviour
         if (cooldownAktif) TickCooldown();
 
         if (sedangBerjalan) return;
+
+        // Podium hanya untuk level 2: di level lain tidak berfungsi
+        if (hanyaDiLevelTertentu && DaftarMisi.levelAktif != levelPodium)
+        {
+            if (panahKePodium != null && panahKePodium.activeSelf) panahKePodium.SetActive(false);
+            return;
+        }
+
         if (sudahPernahSelesai && !bisaDiulang) return;
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play

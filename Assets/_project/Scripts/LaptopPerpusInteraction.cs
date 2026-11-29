@@ -7,6 +7,7 @@ using TMPro;
 // Terbuka setelah Scene 4 selesai (dipanggil otomatis dari AdeganLevel2Scene4, atau lewat BukaAktivitasBerulang()).
 // Alur: MC duduk di kursi perpustakaan -> ikon E -> tekan E -> dua box pilihan (Jujur / Curang)
 //       -> bar hijau berputar (+ sound) -> poin -> reward -> energi berkurang -> cooldown (layar laptop redup + baterai).
+// Saat level 3 dimulai, cooldown dari level 2 diputus lewat ResetCooldown() (event "Saat Masuk Level 3").
 public class LaptopPerpusInteraction : MonoBehaviour
 {
     [Header("Status")]
@@ -65,6 +66,7 @@ public class LaptopPerpusInteraction : MonoBehaviour
     private bool sedangBekerja = false;
     private bool sedangTampil = true;
     private bool cooldownAktif = false;
+    private bool cooldownDibatalkan = false;    // True kalau ResetCooldown dipanggil saat aktivitas masih berjalan: cooldown tidak dimulai setelahnya
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
     private float waktuTerbuka = 0f;
@@ -170,6 +172,28 @@ public class LaptopPerpusInteraction : MonoBehaviour
         waktuTerbuka = Time.time;
         cooldownSelesaiPada = 0f;
         Debug.Log("[LaptopPerpus] Aktivitas karya ilmiah terbuka untuk dikerjakan berulang.");
+    }
+
+    // Dipanggil saat level 3 dimulai (event "Saat Masuk Level 3" di PopupLevel2Selesai):
+    // cooldown (baterai mengisi) dari level 2 diputus, laptop langsung siap dipakai dari keadaan penuh
+    public void ResetCooldown()
+    {
+        // Aktivitas sedang berjalan: biarkan selesai, tapi cooldown tidak dimulai setelahnya
+        if (sedangBekerja)
+        {
+            cooldownDibatalkan = true;
+            return;
+        }
+
+        cooldownAktif = false;
+        cooldownSelesaiPada = 0f;
+
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+
+        Debug.Log("[LaptopPerpus] Cooldown diputus, laptop perpustakaan siap dipakai.");
     }
 
     public void PilihJujur()
@@ -308,8 +332,9 @@ public class LaptopPerpusInteraction : MonoBehaviour
             energyBar.CekEnergiHabis();
         }
 
-        // 6. Cooldown: layar laptop redup + baterai
-        MulaiCooldown();
+        // 6. Cooldown: layar laptop redup + baterai. Dilewati kalau level sudah berganti saat aktivitas berjalan
+        if (!cooldownDibatalkan) MulaiCooldown();
+        cooldownDibatalkan = false;
 
         if (kursiPerpus != null) kursiPerpus.TerkunciEksternal = false;
         sedangBekerja = false;

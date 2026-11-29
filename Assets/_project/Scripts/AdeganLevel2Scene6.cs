@@ -18,6 +18,10 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan scene sebelumnya
     public GameObject mitraObjek;               // Opsional: Mitra Pengabdian. Muncul saat Scene 6 siap. Kosong = sudah ada dari awal
 
+    [Header("Level Pengabdian")]
+    public bool batasiLevel = true;             // true = kegiatan pengabdian hanya berfungsi di level yang terdaftar di bawah (level lain: ikon E tidak muncul, E tidak bekerja)
+    public int[] levelBerfungsi = new int[] { 2, 5 };   // Level tempat pengabdian berfungsi (dibaca dari DaftarMisi.levelAktif). Default: level 2 dan 5, mati di level 3 dan 4
+
     [Header("Kursi")]
     public KursiPerpusInteraction kursiPengabdian;   // Kursi di community center (MC duduk sendiri dengan Space)
     public GameObject panahKeKursi;             // Opsional: panah penunjuk ke kursi. Muncul saat Scene 6 siap, hilang begitu MC duduk (tidak muncul lagi setelah itu)
@@ -178,6 +182,14 @@ public class AdeganLevel2Scene6 : MonoBehaviour
             if (panahKursiSelesai && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
         }
 
+        // Level 3 dan 4: pengabdian mati. Aktif lagi di level 5 (progres dialog dan cooldown tetap)
+        if (batasiLevel && !LevelBerfungsi())
+        {
+            if (ikonE != null) ikonE.SetActive(false);
+            if (panahKeKursi != null && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
+            return;
+        }
+
         if (!siap || sedangBerjalan)
         {
             if (ikonE != null) ikonE.SetActive(false);
@@ -212,6 +224,18 @@ public class AdeganLevel2Scene6 : MonoBehaviour
 
         if (duduk && bolehTekanE && Input.GetKeyDown(tombolInteraksi))
             StartCoroutine(AlurKegiatan());
+    }
+
+    private bool LevelBerfungsi()
+    {
+        if (levelBerfungsi == null) return true;
+
+        foreach (int l in levelBerfungsi)
+        {
+            if (l == DaftarMisi.levelAktif) return true;
+        }
+
+        return false;
     }
 
     private void SembunyikanSemua(GameObject[] daftar)

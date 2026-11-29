@@ -56,6 +56,9 @@ public class AdeganLevel3Scene5 : MonoBehaviour
     public int sortingOrderDuduk = 2;           // Order in Layer saat duduk (hanya kalau memakai Sprite Duduk Rekan)
     public float skalaSaatDuduk = 1f;           // Pengali ukuran saat duduk (hanya kalau memakai Sprite Duduk Rekan)
 
+    [Header("Batas Level Rekan Dosen")]
+    public int levelRekanBerakhir = 4;          // Mulai level ini (4, 5, ...) rekan dosen hilang dan scene ini berhenti otomatis (dibaca dari DaftarMisi.levelAktif), walau event "Saat Masuk Level 4" belum tersambung
+
     [Header("Box Dialog (urut: Rekan Dosen, Pemain, Rekan Dosen)")]
     public GameObject[] boxDialog;
     public KeyCode tombolLanjutBox = KeyCode.Space;
@@ -100,6 +103,12 @@ public class AdeganLevel3Scene5 : MonoBehaviour
     public float lamaBoxReward = 2f;
     public float biayaEnergi = 15f;             // Energi yang berkurang tiap selesai (0 = tidak mengurangi energi)
     public EnergyBar energyBar;                 // Kosong = dicari otomatis
+
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
 
     [Header("Box Tutorial (muncul setelah reward, di atas overlay hitam)")]
     public GameObject overlayHitam;             // Opsional: panel hitam transparan di belakang box tutorial
@@ -197,6 +206,36 @@ public class AdeganLevel3Scene5 : MonoBehaviour
             Debug.LogWarning("[Adegan L3-S5] Ada " + semua.Length + " objek yang memasang script AdeganLevel3Scene5. Pakai satu saja.");
     }
 
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D: sama keras di mana pun posisi kamera
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
+    }
+
     void OnDestroy()
     {
         if (tombolJujur != null) tombolJujur.onClick.RemoveListener(PilihJujur);
@@ -221,6 +260,7 @@ public class AdeganLevel3Scene5 : MonoBehaviour
     public void SembunyikanRekanDosen()
     {
         level3Berakhir = true;
+        HentikanSuaraBar();
 
         if (rekanDosen != null) rekanDosen.SetActive(false);
         if (rekanDudukObjek != null) rekanDudukObjek.SetActive(false);
@@ -263,6 +303,9 @@ public class AdeganLevel3Scene5 : MonoBehaviour
 
     void Update()
     {
+        // Level 4 atau 5 dimulai: rekan dosen hilang dan scene ini berhenti (otomatis, tanpa menunggu event)
+        if (!level3Berakhir && DaftarMisi.levelAktif >= levelRekanBerakhir) SembunyikanRekanDosen();
+
         // Level 3 sudah berakhir (lanjut ke Level 4): scene ini tidak berjalan lagi
         if (level3Berakhir) return;
 
@@ -503,6 +546,9 @@ public class AdeganLevel3Scene5 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        // Suara mulai bersamaan dengan bar berputar
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasi)
         {
@@ -510,6 +556,9 @@ public class AdeganLevel3Scene5 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasi;
             yield return null;
         }
+
+        // Suara berhenti saat bar penuh
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

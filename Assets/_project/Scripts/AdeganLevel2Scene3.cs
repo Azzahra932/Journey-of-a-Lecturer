@@ -38,6 +38,10 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     [Header("Box Tutorial 1 (muncul setelah percakapan dengan Peneliti)")]
     public GameObject[] boxTutorialSetelahDialog;
 
+    [Header("Level Mesin")]
+    public bool hanyaDiLevelTertentu = true;    // true = mesin hanya berfungsi di level di bawah (level lain: ikon E dan panah tidak muncul, E tidak bekerja)
+    public int levelMesin = 2;                  // Level tempat mesin berfungsi (dibaca dari DaftarMisi.levelAktif)
+
     [Header("Mesin Penelitian (ikon E muncul saat MC mendekat)")]
     public Transform titikMesin;                // Objek kosong di mesin biru. Kosong = pakai posisi Ikon E
     public float jarakInteraksi = 1.2f;         // Jarak MC ke titik mesin supaya ikon E muncul (lingkaran hijau terlihat di Scene saat objek ini dipilih)
@@ -99,6 +103,7 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
     private Color[] warnaAsli;                  // Warna asli sprite mesin, untuk dikembalikan setelah cooldown
+    private bool cooldownDibatalkan = false;    // True kalau ResetCooldown dipanggil saat kegiatan masih berjalan: cooldown tidak dimulai setelahnya
 
     // True selama kegiatan berjalan (bisa dipakai pop-up level selesai untuk menunggu)
     public bool SedangSibuk { get { return sedangKegiatan; } }
@@ -455,8 +460,9 @@ public class AdeganLevel2Scene3 : MonoBehaviour
             energyBar.CekEnergiHabis();
         }
 
-        // 11. Cooldown (bar bulat + mesin redup), lalu MC dibebaskan
-        if (bisaDiulang) MulaiCooldown();
+        // 11. Cooldown (bar bulat + mesin redup), lalu MC dibebaskan. Dilewati kalau level sudah berganti saat kegiatan berjalan
+        if (bisaDiulang && !cooldownDibatalkan) MulaiCooldown();
+        cooldownDibatalkan = false;
 
         BebaskanMC();
         sedangKegiatan = false;
@@ -491,7 +497,8 @@ public class AdeganLevel2Scene3 : MonoBehaviour
                 pemain = (g != null) ? g.transform : null;
             }
 
-            bool dekat = (acuan == null) || (pemain != null && Vector2.Distance(acuan.position, pemain.position) <= jarakInteraksi);
+            bool levelCocok = !hanyaDiLevelTertentu || DaftarMisi.levelAktif == levelMesin;
+            bool dekat = levelCocok && ((acuan == null) || (pemain != null && Vector2.Distance(acuan.position, pemain.position) <= jarakInteraksi));
             bool sedangCooldown = Time.time < cooldownSelesaiPada;
 
             // Ikon E: hanya saat dekat dan tidak cooldown
@@ -499,7 +506,7 @@ public class AdeganLevel2Scene3 : MonoBehaviour
             if (ikonE != null && ikonE.activeSelf != ikonTampil) ikonE.SetActive(ikonTampil);
 
             // Panah ke mesin: tampil selama MC masih jauh, hilang saat MC mendekat (saat ikon E muncul)
-            bool panahTampil = tampilkanPanah && !dekat;
+            bool panahTampil = tampilkanPanah && levelCocok && !dekat;
             if (panahKeMesin != null && panahKeMesin.activeSelf != panahTampil) panahKeMesin.SetActive(panahTampil);
 
             if (dekat && Input.GetKeyDown(tombolInteraksi))
@@ -519,6 +526,27 @@ public class AdeganLevel2Scene3 : MonoBehaviour
 
         if (ikonE != null) ikonE.SetActive(false);
         if (panahKeMesin != null) panahKeMesin.SetActive(false);
+    }
+
+    // Dipanggil saat level 3 dimulai (event "Saat Masuk Level 3" di PopupLevel2Selesai):
+    // cooldown mesin dari level 2 diputus, mesin langsung siap dipakai (bar hilang, mesin terang)
+    public void ResetCooldown()
+    {
+        // Kegiatan sedang berjalan: biarkan selesai, tapi cooldown tidak dimulai setelahnya
+        if (sedangKegiatan)
+        {
+            cooldownDibatalkan = true;
+            return;
+        }
+
+        cooldownAktif = false;
+        cooldownSelesaiPada = 0f;
+
+        if (barCooldownBulat != null) barCooldownBulat.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        RedupkanMesin(false);
+
+        Debug.Log("[Adegan L2-S3] Cooldown mesin penelitian diputus, mesin siap dipakai.");
     }
 
     // ---------- Cooldown ----------

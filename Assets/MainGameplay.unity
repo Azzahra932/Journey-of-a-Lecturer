@@ -9691,6 +9691,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AdeganLevel2Scene6
   langsungSiap: 0
   mitraObjek: {fileID: 169816942}
+  batasiLevel: 1
+  levelBerfungsi: 0200000005000000
   kursiPengabdian: {fileID: 829903194}
   panahKeKursi: {fileID: 106910113}
   boxDialog:
@@ -20779,6 +20781,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdeganLevel2Scene5
   langsungSiap: 0
+  hanyaDiLevelTertentu: 1
+  levelPodium: 2
   titikPodium: {fileID: 634301333}
   jarakPodium: 1.2
   tombolMulai: 32
@@ -24216,6 +24220,10 @@ MonoBehaviour:
   durasiBohong: 10
   canvasProgressBar: {fileID: 1212262424}
   circularProgressBar: {fileID: 1018983764}
+  suaraBar: {fileID: 8300000, guid: 27be98eb86e09dc44809ec1be23aeb27, type: 3}
+  volumeSuaraBar: 1
+  suaraDiulang: 1
+  audioSource: {fileID: 0}
   boxDialogSelesai:
   - {fileID: 1928025496}
   dialogSelesaiSekaliSaja: 1
@@ -34401,7 +34409,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 800.6664, y: 72}
+  m_AnchoredPosition: {x: 481, y: 72}
   m_SizeDelta: {x: 91.3328, y: 91.3328}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &735138149
@@ -46485,6 +46493,8 @@ MonoBehaviour:
   jedaSebelumDialog: 0
   boxTutorialSetelahDialog:
   - {fileID: 349228887}
+  hanyaDiLevelTertentu: 1
+  levelMesin: 2
   titikMesin: {fileID: 433675296}
   jarakInteraksi: 1.2
   ikonE: {fileID: 660480451}
@@ -50798,6 +50808,30 @@ MonoBehaviour:
         m_TargetAssemblyTypeName: DaftarMisi, Assembly-CSharp
         m_MethodName: AturLevelAktif
         m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 3
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 1072558273}
+        m_TargetAssemblyTypeName: AdeganLevel2Scene3, Assembly-CSharp
+        m_MethodName: ResetCooldown
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 3
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+      - m_Target: {fileID: 1848934461}
+        m_TargetAssemblyTypeName: LaptopPerpusInteraction, Assembly-CSharp
+        m_MethodName: ResetCooldown
+        m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
@@ -55796,7 +55830,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 800.6664, y: 72}
+  m_AnchoredPosition: {x: 723, y: 72}
   m_SizeDelta: {x: 91.3328, y: 91.3328}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1313712971
@@ -78508,6 +78542,7 @@ MonoBehaviour:
   spriteDudukRekan: {fileID: 21300000, guid: 2c4cf8cee99ef544e8d8d1a41e625c9f, type: 3}
   sortingOrderDuduk: 2
   skalaSaatDuduk: 1
+  levelRekanBerakhir: 4
   boxDialog:
   - {fileID: 1922506589}
   - {fileID: 1549551671}
@@ -78540,6 +78575,10 @@ MonoBehaviour:
   lamaBoxReward: 2
   biayaEnergi: 15
   energyBar: {fileID: 0}
+  suaraBar: {fileID: 8300000, guid: 27be98eb86e09dc44809ec1be23aeb27, type: 3}
+  volumeSuaraBar: 1
+  suaraDiulang: 1
+  audioSource: {fileID: 0}
   overlayHitam: {fileID: 816181534}
   boxTutorial:
   - {fileID: 937483764}
@@ -84312,6 +84351,10 @@ MonoBehaviour:
   canvasProgressBar: {fileID: 441420087}
   circularProgressBar: {fileID: 1085422668}
   durasiBar: 5
+  suaraBar: {fileID: 8300000, guid: 27be98eb86e09dc44809ec1be23aeb27, type: 3}
+  volumeSuaraBar: 1
+  suaraDiulang: 1
+  audioSource: {fileID: 0}
   jumlahPoin: 5
   indexReward: 2
   boxReward: {fileID: 0}
