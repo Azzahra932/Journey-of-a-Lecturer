@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.Events;
 
 // Level 3 - Scene 1 (Onboarding & Orientasi), Lokasi: Ruang dosen, Slot waktu: Pagi
-//   1. Level 3 dimulai (event "Saat Masuk Level 3" di ManagerLevel2Selesai) -> Scene 1 siap
-//   2. MC duduk di meja kerja (kursi dosen). Bisa duduk sendiri dengan tombol duduk, atau otomatis kalau "Duduk Otomatis" dicentang
+//   1. Level 3 dimulai (event "Saat Masuk Level 3" di ManagerLevel2Selesai) -> Scene 1 siap. Panah menunjuk ke kursi dosen
+//   2. MC duduk di meja kerja (kursi dosen). Bisa duduk sendiri dengan tombol duduk, atau otomatis kalau "Duduk Otomatis" dicentang. Panah hilang begitu MC duduk
 //   3. Kaprodi masuk menghampiri (jalur waypoint yang sama dengan Level 2 Scene 1) dan duduk
 //   4. Empat box dialog (Kaprodi, Pemain, Kaprodi, Pemain), Space untuk lanjut
 //   5. Kaprodi berjalan keluar
@@ -22,6 +22,7 @@ public class AdeganLevel3Scene1 : MonoBehaviour
 
     [Header("Referensi")]
     public InteractiveDesk kursiDosen;          // Kursi dosen di ruang dosen (meja kerja MC)
+    public GameObject panahKeKursi;             // Opsional: panah yang menunjuk ke kursi dosen. Muncul saat Scene 1 siap, hilang begitu MC duduk
     public NPCCutscene kaprodi;                 // Kaprodi (kapdiam), jalur waypoint sama seperti Level 2 Scene 1
     public bool dudukOtomatis = false;          // false = MC berjalan ke kursi dan duduk sendiri. true = MC langsung didudukkan saat Scene 1 mulai
     public bool lepasEvaluasiLevel1 = true;     // true = duduk di kursi dosen tidak lagi memicu evaluasi / bimbingan level 1
@@ -63,6 +64,7 @@ public class AdeganLevel3Scene1 : MonoBehaviour
 
         SembunyikanSemua(boxDialog);
         SembunyikanSemua(boxTutorial);
+        if (panahKeKursi != null) panahKeKursi.SetActive(false);
 
         transisi = FindFirstObjectByType<TransisiKembaliKeAwal>();
 
@@ -94,7 +96,12 @@ public class AdeganLevel3Scene1 : MonoBehaviour
     // Menunggu MC duduk di kursi dosen (atau langsung mulai kalau Duduk Otomatis dicentang)
     void Update()
     {
-        if (sudahJalan) return;
+        // Adegan sudah berjalan: panah ke kursi tidak dibutuhkan lagi
+        if (sudahJalan)
+        {
+            SembunyikanPanah();
+            return;
+        }
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play
         if (!siap && !langsungSiap) return;
@@ -109,12 +116,25 @@ public class AdeganLevel3Scene1 : MonoBehaviour
             return;
         }
 
+        // Panah ke kursi: tampil selama MC belum duduk, hilang begitu MC duduk (tidak muncul kalau Duduk Otomatis)
+        if (panahKeKursi != null)
+        {
+            bool tampil = !dudukOtomatis && !kursiDosen.SedangDuduk;
+            if (panahKeKursi.activeSelf != tampil) panahKeKursi.SetActive(tampil);
+        }
+
         if (dudukOtomatis || kursiDosen.SedangDuduk)
         {
             sudahJalan = true;
+            SembunyikanPanah();
             Debug.Log("[Adegan L3-S1] Adegan dimulai.");
             StartCoroutine(Alur());
         }
+    }
+
+    private void SembunyikanPanah()
+    {
+        if (panahKeKursi != null && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
     }
 
     // LateUpdate jalan setelah semua Update: kalau script lain menggeser MC dari kursi (mis. karena Space),
@@ -177,6 +197,7 @@ public class AdeganLevel3Scene1 : MonoBehaviour
 
     private IEnumerator Alur()
     {
+        SembunyikanPanah();
         BatalkanLevel2();
         LepasEvaluasiLevel1();
 

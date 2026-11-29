@@ -20,6 +20,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
 
     [Header("Kursi")]
     public KursiPerpusInteraction kursiPengabdian;   // Kursi di community center (MC duduk sendiri dengan Space)
+    public GameObject panahKeKursi;             // Opsional: panah penunjuk ke kursi. Muncul saat Scene 6 siap, hilang begitu MC duduk (tidak muncul lagi setelah itu)
 
     [Header("Dialog Pertama (Mitra Pengabdian lalu Pemain)")]
     public GameObject[] boxDialog;              // Dua box dialog, dibuat di Hierarchy
@@ -75,6 +76,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
     private float waktuSiapE = 0f;
+    private bool panahKursiSelesai = false;     // true setelah MC duduk: panah ke kursi tidak muncul lagi
     private Color[] warnaAsli;                  // Warna asli sprite kursi, untuk dikembalikan setelah cooldown
 
     public bool SedangSibuk { get { return sedangBerjalan; } }
@@ -87,6 +89,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
         SembunyikanSemua(boxTutorial);
         if (overlayHitam != null) overlayHitam.SetActive(false);
         if (ikonE != null) ikonE.SetActive(false);
+        if (panahKeKursi != null) panahKeKursi.SetActive(siap);
         if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
         if (barCooldownBulat != null) barCooldownBulat.SetActive(false);
         if (teksIstirahat != null) teksIstirahat.SetActive(false);
@@ -141,6 +144,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     {
         siap = true;
         if (mitraObjek != null) mitraObjek.SetActive(true);
+        if (panahKeKursi != null && !panahKursiSelesai) panahKeKursi.SetActive(true);
         Debug.Log("[Adegan L2-S6] Scene 6 siap, menunggu MC duduk di kursi community center.");
     }
 
@@ -165,6 +169,13 @@ public class AdeganLevel2Scene6 : MonoBehaviour
                 isiBarCooldown.fillAmount = 1f - (sisa / durasiCooldown);
 
             if (Time.time >= cooldownSelesaiPada) SelesaiCooldown();
+        }
+
+        // Panah ke kursi: hilang begitu MC duduk, dan tidak menyala lagi setelahnya
+        if (panahKeKursi != null && siap)
+        {
+            if (kursiPengabdian != null && kursiPengabdian.sedangDuduk) panahKursiSelesai = true;
+            if (panahKursiSelesai && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
         }
 
         if (!siap || sedangBerjalan)

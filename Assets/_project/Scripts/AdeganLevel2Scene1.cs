@@ -41,6 +41,10 @@ public class AdeganLevel2Scene1 : MonoBehaviour
     public bool kunciSelamaTutorial = true;     // true = MC tetap terkunci di kursi sampai tutorial ditutup. false = MC dilepas begitu box tutorial pertama muncul
     public bool hentikanWaktuSaatTutorial = true;   // Game (jam, dll) berhenti selama box tutorial tampil
 
+    [Header("Panah Khusus Scene 1 Level 2")]
+    [Tooltip("Panah ke kursi dosen. Hanya script ini yang menyalakannya: muncul saat Scene 1 level 2 dimulai, hilang begitu MC duduk. Jangan isi objek ini di daftar panah lain (Panah Lain Dimatikan, InteractiveDesk, dll), dan jangan dinyalakan script lain.")]
+    public GameObject panahKeKursiDosen;
+
     [Header("Panah Dimatikan Selama Level 2")]
     [Tooltip("Panah kursi dosen (Arrow Indicator dan Panah Dimatikan Saat Duduk di InteractiveDesk) otomatis ikut dimatikan. Isi di sini untuk panah lain, mis. panah ke kelas atau ke ruang dosen.")]
     public GameObject[] panahLainDimatikan;
@@ -61,12 +65,14 @@ public class AdeganLevel2Scene1 : MonoBehaviour
     private bool dialogDimatikan = false;
     private DialogueManager dialogAsliTersimpan;
     private bool tutorialAktif = false;
+    private bool panahKursiSelesai = false;     // true setelah MC duduk: panah ke kursi dosen dipaksa mati terus
 
     void Start()
     {
         // Box boleh dibiarkan aktif saat kamu mendesain di editor, otomatis disembunyikan saat game dimulai
         SembunyikanSemuaBox(boxDialog);
         SembunyikanSemuaBox(boxTutorial);
+        if (panahKeKursiDosen != null) panahKeKursiDosen.SetActive(false);
 
         if (laptopDosen == null) laptopDosen = FindFirstObjectByType<LaptopInteraction>();
         if (laptopKelas == null) laptopKelas = FindFirstObjectByType<LaptopKelas>();
@@ -78,9 +84,16 @@ public class AdeganLevel2Scene1 : MonoBehaviour
     {
         if (!sudahJalan) return;
 
+        // Panah ke kursi dosen: begitu MC duduk, mati dan tidak boleh menyala lagi (siapa pun yang menyalakannya)
+        if (panahKeKursiDosen != null)
+        {
+            if (kursiDosen != null && kursiDosen.SedangDuduk) panahKursiSelesai = true;
+            if (panahKursiSelesai || sudahSelesai || dibatalkan) MatikanPanah(panahKeKursiDosen);
+        }
+
         if (kursiDosen != null)
         {
-            MatikanPanah(kursiDosen.arrowIndicator);
+            if (kursiDosen.arrowIndicator != panahKeKursiDosen) MatikanPanah(kursiDosen.arrowIndicator);
             MatikanPanahDaftar(kursiDosen.panahDimatikanSaatDuduk);
         }
 
@@ -104,12 +117,15 @@ public class AdeganLevel2Scene1 : MonoBehaviour
         if (p != null && p.activeSelf) p.SetActive(false);
     }
 
+    // Pemadaman umum (panah level 1 dll). Panah Ke Kursi Dosen dikecualikan: hanya diatur logika duduk di atas,
+    // walau objek yang sama juga terdaftar di daftar panah lain (mis. Panah Dimatikan Saat Duduk milik InteractiveDesk)
     private void MatikanPanahDaftar(GameObject[] daftar)
     {
         if (daftar == null) return;
 
         foreach (GameObject p in daftar)
         {
+            if (p != null && p == panahKeKursiDosen) continue;
             MatikanPanah(p);
         }
     }
@@ -123,6 +139,10 @@ public class AdeganLevel2Scene1 : MonoBehaviour
 
         // Scene 1 level 2 hanya percakapan: ikon E dan RPS di laptop dosen dimatikan sampai adegan selesai
         if (laptopDosen != null) laptopDosen.isDialogDone = false;
+
+        // Panah ke kursi dosen: satu-satunya panah yang boleh tampil di Scene 1 level 2, hilang saat MC duduk
+        if (panahKeKursiDosen != null && (kursiDosen == null || !kursiDosen.SedangDuduk))
+            panahKeKursiDosen.SetActive(true);
 
         StartCoroutine(Alur());
     }
@@ -138,6 +158,8 @@ public class AdeganLevel2Scene1 : MonoBehaviour
         if (sudahSelesai) return;
 
         StopAllCoroutines();
+
+        if (panahKeKursiDosen != null) panahKeKursiDosen.SetActive(false);
 
         SembunyikanSemuaBox(boxDialog);
         SembunyikanSemuaBox(boxTutorial);
@@ -196,6 +218,9 @@ public class AdeganLevel2Scene1 : MonoBehaviour
         {
             while (!kursiDosen.SedangDuduk) yield return null;
             kursiDosen.TerkunciEksternal = true;
+
+            // MC sudah duduk: panah ke kursi hilang
+            if (panahKeKursiDosen != null) panahKeKursiDosen.SetActive(false);
         }
         else
         {
@@ -327,6 +352,8 @@ public class AdeganLevel2Scene1 : MonoBehaviour
     private void Selesai()
     {
         sudahSelesai = true;
+
+        if (panahKeKursiDosen != null) panahKeKursiDosen.SetActive(false);
 
         // MC bebas berdiri lagi
         if (kursiDosen != null) kursiDosen.TerkunciEksternal = false;

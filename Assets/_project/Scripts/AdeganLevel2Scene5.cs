@@ -26,6 +26,7 @@ public class AdeganLevel2Scene5 : MonoBehaviour
     public Transform titikPodium;               // Objek kosong di tempat MC berdiri saat menyampaikan materi (di belakang podium)
     public float jarakPodium = 1.2f;            // Jarak MC ke titik podium supaya Space bisa ditekan (lingkaran kuning terlihat di Scene saat objek ini dipilih)
     public KeyCode tombolMulai = KeyCode.Space; // Tombol untuk berdiri di podium
+    public GameObject panahKePodium;            // Opsional: panah penunjuk ke podium. Muncul saat Scene 5 siap, hilang saat MC mendekat (dan tidak muncul lagi setelah adegan pertama selesai)
 
     [Header("Keluar dari Podium")]
     public bool tungguKiriKananSetelahSelesai = true;   // true = setelah semua selesai, MC tetap di titik podium sampai pemain menekan arah kiri / kanan
@@ -120,6 +121,7 @@ public class AdeganLevel2Scene5 : MonoBehaviour
         SembunyikanSemua(boxDialog);
         SembunyikanSemua(boxTutorial);
         if (ikonE != null) ikonE.SetActive(false);
+        if (panahKePodium != null) panahKePodium.SetActive(false);
         if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
         if (barCooldownBulat != null) barCooldownBulat.SetActive(false);
         if (teksIstirahat != null) teksIstirahat.SetActive(false);
@@ -191,6 +193,7 @@ public class AdeganLevel2Scene5 : MonoBehaviour
 
     private void MulaiAdegan()
     {
+        if (panahKePodium != null) panahKePodium.SetActive(false);
         sedangBerjalan = true;
         StartCoroutine(Alur());
     }
@@ -225,6 +228,10 @@ public class AdeganLevel2Scene5 : MonoBehaviour
         if (pm == null) return;
 
         bool dekat = Vector2.Distance(titikPodium.position, pm.transform.position) <= jarakPodium;
+
+        // Panah ke podium: tampil selama MC masih jauh, hilang saat MC mendekat. Hanya sebelum adegan pertama selesai
+        if (panahKePodium != null && !sudahPernahSelesai && panahKePodium.activeSelf == dekat)
+            panahKePodium.SetActive(!dekat);
 
         if (dekat && Input.GetKeyDown(tombolMulai))
         {

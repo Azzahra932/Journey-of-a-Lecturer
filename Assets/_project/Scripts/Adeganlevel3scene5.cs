@@ -19,6 +19,7 @@ using TMPro;
 //   6. Bar hijau berputar, poin bertambah, reward, lalu box tutorial (di atas overlay hitam, sekali saja)
 //   7. Energi berkurang, cooldown baterai mulai (layar laptop redup + baterai terisi)
 //   8. Setelah cooldown penuh, MC bisa memakai laptop lagi (berulang): ikon E, pilihan jurnal, bar, poin, reward
+//   9. Saat lanjut ke Level 4: panggil SembunyikanRekanDosen (dari event "Saat Masuk Level 4"), rekan dosen hilang dan scene ini berhenti
 //
 // Rekan dosen TIDAK memakai Animator: gambar diam dan jalan diganti langsung oleh script dari daftar sprite di Inspector (RD1, RD2, RD3).
 // Dua objek: yang BERJALAN dan yang sudah DUDUK di kursinya. Saat yang berjalan tiba, ia menghilang dan yang duduk muncul.
@@ -39,7 +40,7 @@ public class AdeganLevel3Scene5 : MonoBehaviour
     public bool lepasEvaluasiLevel1 = true;     // true = duduk di kursi dosen tidak lagi memicu evaluasi / bimbingan level 1
     public LaptopInteraction laptopDosenLama;   // Opsional: script LaptopInteraction di laptop dosen. Dimatikan begitu Scene 5 mulai dan tidak dinyalakan lagi
 
-    [Header("Rekan Dosen (gambar digerakkan script, tanpa Animator)")]
+    [Header("Rekan Dosen (gambar digerakkan script, tanpa Animator). Khusus Level 3, hilang saat lanjut ke Level 4")]
     public GameObject rekanDosen;               // Objek rekan dosen yang BERJALAN (punya SpriteRenderer). Dinonaktifkan di awal
     public GameObject rekanDudukObjek;          // Objek rekan dosen yang sudah DUDUK di kursinya (diletakkan manual di kursi samping MC). Nonaktif di awal; muncul saat yang berjalan tiba, lalu yang berjalan menghilang
     public Transform[] jalur;                   // Titik jalan berurutan dari pintu sampai dekat kursi
@@ -133,6 +134,7 @@ public class AdeganLevel3Scene5 : MonoBehaviour
     private bool eventSudahDipanggil = false;
     private bool tutorialSudahTampil = false;
     private bool peringatanKursiDitampilkan = false;
+    private bool level3Berakhir = false;        // true setelah SembunyikanRekanDosen dipanggil (lanjut ke Level 4)
     private int pilihanJujur = 0;               // 0 = belum memilih, 1 = jujur, 2 = bohong
     private int pilihan = 0;                    // 0 = belum memilih, 1 = Sinta 1-2, 2 = Sinta 3-4, 3 = Sinta 5-6
 
@@ -213,6 +215,27 @@ public class AdeganLevel3Scene5 : MonoBehaviour
         Debug.Log("[Adegan L3-S5] Scene 5 siap, menunggu MC duduk di kursi dosen.");
     }
 
+    // Dipanggil saat lanjut ke Level 4 (event "Saat Masuk Level 4" di PopupLevel3Selesai, atau PemulihProgres saat Continue ke Level 4).
+    // Rekan dosen (yang berjalan maupun yang duduk) hilang, tampilan laptop Level 3 dibersihkan, dan scene ini berhenti
+    // supaya rekan dosen tidak muncul lagi di Level 4.
+    public void SembunyikanRekanDosen()
+    {
+        level3Berakhir = true;
+
+        if (rekanDosen != null) rekanDosen.SetActive(false);
+        if (rekanDudukObjek != null) rekanDudukObjek.SetActive(false);
+
+        // Tampilan laptop Level 3 dibersihkan
+        cooldownAktif = false;
+        if (ikonE != null) ikonE.SetActive(false);
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+
+        Debug.Log("[Adegan L3-S5] Level 3 berakhir, rekan dosen disembunyikan dan Scene 5 dihentikan.");
+    }
+
     // Menu tes: saat Play, klik kanan judul komponen ini di Inspector, lalu pilih menu ini
     [ContextMenu("Tes Adegan (langsung mulai)")]
     private void TesAdegan()
@@ -240,6 +263,9 @@ public class AdeganLevel3Scene5 : MonoBehaviour
 
     void Update()
     {
+        // Level 3 sudah berakhir (lanjut ke Level 4): scene ini tidak berjalan lagi
+        if (level3Berakhir) return;
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);
@@ -528,7 +554,7 @@ public class AdeganLevel3Scene5 : MonoBehaviour
 
         // 7. Cooldown baterai mulai (aktivitas berulang)
         sudahPernahSelesai = true;
-        if (bisaDiulang) MulaiCooldown();
+        if (bisaDiulang && !level3Berakhir) MulaiCooldown();
 
         // 8. MC dibebaskan (boleh berdiri)
         kursiDosen.TerkunciEksternal = false;
@@ -628,9 +654,24 @@ public class AdeganLevel3Scene5 : MonoBehaviour
         else
             Debug.LogWarning("[Adegan L3-S5] Titik Duduk rekan dosen belum diisi, rekan dosen berhenti di titik terakhir jalur.");
 
+        // Level 3 berakhir saat rekan dosen masih berjalan: jangan dimunculkan lagi
+        if (level3Berakhir)
+        {
+            rekanDosen.SetActive(false);
+            if (rekanDudukObjek != null) rekanDudukObjek.SetActive(false);
+            yield break;
+        }
+
         // Sampai: berdiri diam sebentar, lalu duduk
         if (srRekan != null && spriteDiam != null) srRekan.sprite = spriteDiam;
         yield return new WaitForSeconds(0.2f);
+
+        if (level3Berakhir)
+        {
+            rekanDosen.SetActive(false);
+            if (rekanDudukObjek != null) rekanDudukObjek.SetActive(false);
+            yield break;
+        }
 
         if (rekanDudukObjek != null)
         {

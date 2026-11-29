@@ -9,7 +9,7 @@ using TMPro;
 //   1. Scene 1 Level 3 selesai -> Scene 2 siap, Peneliti berdiri di depan pintu laboratorium
 //   2. MC mendekati pintu: MC berhenti, dua box dialog (Peneliti lalu Pemain), Space untuk lanjut
 //   3. Setelah dialog: box tutorial pertama (di atas overlay hitam)
-//   4. MC berjalan ke meja laboratorium dan duduk (Peneliti hilang). Saat MC duduk, ikon E muncul di laptop
+//   4. MC berjalan ke meja laboratorium (panah menunjuk ke kursi) dan duduk (panah dan Peneliti hilang). Saat MC duduk, ikon E muncul di laptop
 //   5. Tekan E: bar hijau berputar, lalu poin bertambah (15), box reward, lalu box tutorial kedua (sekali saja)
 //   6. Cooldown baterai mulai (layar laptop redup + baterai terisi). Setelah penuh, laptop bisa dipakai lagi (berulang)
 //
@@ -45,6 +45,7 @@ public class AdeganLevel3Scene2 : MonoBehaviour
 
     [Header("Kursi dan Laptop Laboratorium (MC duduk, seperti di kelas)")]
     public KursiPerpusInteraction kursiLab;     // Komponen kursi di kursi laboratorium (duplikat dari kursi perpustakaan). Otomatis dimatikan sampai dialog selesai
+    public GameObject panahKeKursi;             // Opsional: panah yang menunjuk ke kursi laboratorium. Muncul setelah dialog dan tutorial pertama selesai, hilang begitu MC duduk. Pakai objek panah khusus Level 3
     public GameObject ikonE;                    // Ikon "E" di atas laptop laboratorium, muncul saat MC duduk dan laptop siap
     public KeyCode tombolInteraksi = KeyCode.E;
 
@@ -57,6 +58,12 @@ public class AdeganLevel3Scene2 : MonoBehaviour
     public GameObject canvasProgressBar;        // Objek induk bar
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
     public float durasiBar = 3f;                // Lama bar berputar (detik), sama seperti di kelas
+
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // Suara selama bar hijau berputar (mis. suara mengetik). Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
 
     [Header("Hasil Setelah Bar Selesai")]
     public int jumlahPoin = 15;                 // Poin yang didapat tiap selesai
@@ -118,6 +125,7 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         SembunyikanSemua(boxTutorialSetelahBar);
         if (overlayHitam != null) overlayHitam.SetActive(false);
         if (boxReward != null) boxReward.SetActive(false);
+        if (panahKeKursi != null) panahKeKursi.SetActive(false);
         if (ikonE != null) ikonE.SetActive(false);
         if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
         if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
@@ -226,6 +234,9 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         }
         dudukSebelumnya = duduk;
 
+        // Panah ke kursi hilang begitu MC duduk
+        if (duduk && panahKeKursi != null && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
+
         // Peneliti hilang saat MC duduk di kursi laboratorium
         if (duduk && penelitiHilangSaatDuduk && !penelitiSudahHilang)
         {
@@ -282,14 +293,45 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         // Tutorial 1: setelah dialog dengan Peneliti
         yield return StartCoroutine(TampilkanTutorial(boxTutorialSetelahDialog));
 
-        // MC bebas berjalan ke kursi laboratorium, kursinya sekarang bisa dipakai
+        // MC bebas berjalan ke kursi laboratorium, kursinya sekarang bisa dipakai. Panah menunjuk ke kursi
         KunciPemain(false);
         if (kursiLab != null) kursiLab.enabled = true;
+        if (panahKeKursi != null) panahKeKursi.SetActive(true);
 
         dialogSelesai = true;
         sedangBerjalan = false;
 
         Debug.Log("[Adegan L3-S2] Dialog selesai, MC bebas menuju kursi laboratorium.");
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D: sama keras di mana pun posisi kamera
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
+    }
+
+    void OnDisable()
+    {
+        HentikanSuaraBar();
     }
 
     // ---------- Aktivitas laptop laboratorium ----------
@@ -306,6 +348,9 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        // Suara mulai bersamaan dengan bar berputar
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasiBar)
         {
@@ -313,6 +358,9 @@ public class AdeganLevel3Scene2 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasiBar;
             yield return null;
         }
+
+        // Suara berhenti saat bar penuh
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

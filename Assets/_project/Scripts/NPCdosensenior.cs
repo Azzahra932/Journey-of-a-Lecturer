@@ -41,7 +41,14 @@ public class NPCDosenSenior : MonoBehaviour
 
     [Header("Pemicu Dialog (Player Mendekat)")]
     public InteractiveDesk kursiDosen;       // objek kursi dosen: dialog baru mulai kalau player SUDAH BERDIRI
-    public float jarakMulaiDialog = 1.5f;
+    public float jarakMulaiDialog = 1.0f;    // makin kecil = player harus makin dekat (di Inspector isi mis. 0.8)
+
+    [Header("Berhadapan Dengan Player")]
+    public bool dekatkanPlayerSaatDialog = true;   // sebelum dialog, player otomatis melangkah mendekat ke dosen senior
+    public float jarakBerhadapan = 0.9f;           // jarak ideal player-dosen saat dialog
+    public float kecepatanMendekat = 2f;
+    public bool playerGambarMenghadapKiri = false; // centang kalau gambar player aslinya menghadap KIRI
+    public bool balikGambarPlayer = false;         // centang kalau player dibalik lewat flip sprite (bukan lewat animator)
 
     [Header("Box Cadangan (dipakai kalau baris tidak punya Box sendiri)")]
     public GameObject boxSenior;
@@ -175,7 +182,12 @@ public class NPCDosenSenior : MonoBehaviour
         if (panahKeDosenSenior != null) panahKeDosenSenior.SetActive(false);
 
         KunciPlayer(true);
+
+        if (dekatkanPlayerSaatDialog)
+            yield return StartCoroutine(DekatkanPlayer());
+
         HadapPlayer();
+        PlayerHadapDosen();
 
         for (int i = 0; i < baris.Length; i++)
         {
@@ -246,6 +258,55 @@ public class NPCDosenSenior : MonoBehaviour
         float selisihX = playerMovement.transform.position.x - dosenSenior.transform.position.x;
 
         if (Mathf.Abs(selisihX) > 0.01f) HadapKe(sr, selisihX);
+    }
+
+    // Player melangkah mendekat sampai tepat berhadapan dengan dosen senior
+    private IEnumerator DekatkanPlayer()
+    {
+        if (playerMovement == null || dosenSenior == null) yield break;
+
+        Transform p = playerMovement.transform;
+        Vector3 dosenPos = dosenSenior.transform.position;
+        float waktu = 0f;
+
+        while (waktu < 3f)
+        {
+            Vector3 arah = p.position - dosenPos;
+            arah.z = 0f;
+            if (arah.magnitude <= jarakBerhadapan + 0.02f) break;
+
+            Vector3 tujuan = dosenPos + arah.normalized * jarakBerhadapan;
+            tujuan.z = p.position.z;
+
+            p.position = Vector3.MoveTowards(p.position, tujuan, kecepatanMendekat * Time.deltaTime);
+            PlayerHadapDosen();
+            waktu += Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    // Player menghadap ke arah dosen senior
+    private void PlayerHadapDosen()
+    {
+        if (playerMovement == null || dosenSenior == null) return;
+
+        Vector3 arah = dosenSenior.transform.position - playerMovement.transform.position;
+
+        if (playerMovement.animator != null)
+        {
+            playerMovement.animator.SetFloat("MoveX", Mathf.Abs(arah.x) >= Mathf.Abs(arah.y) ? Mathf.Sign(arah.x) : 0f);
+            playerMovement.animator.SetFloat("MoveY", Mathf.Abs(arah.y) > Mathf.Abs(arah.x) ? Mathf.Sign(arah.y) : 0f);
+        }
+
+        if (balikGambarPlayer && Mathf.Abs(arah.x) > 0.01f)
+        {
+            SpriteRenderer sr = playerMovement.GetComponentInChildren<SpriteRenderer>();
+            if (sr != null)
+            {
+                bool keKiri = arah.x < 0f;
+                sr.flipX = playerGambarMenghadapKiri ? !keKiri : keKiri;
+            }
+        }
     }
 
     private void KunciPlayer(bool kunci)

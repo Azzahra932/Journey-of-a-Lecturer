@@ -45,6 +45,12 @@ public class DialogBimbingan : MonoBehaviour
     public Image fillBar;
     public float durasiBar = 3f;
 
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
+
     [Header("Tutorial Setelah Bimbingan")]
     public TutorialManager tutorialManager;
 
@@ -64,6 +70,36 @@ public class DialogBimbingan : MonoBehaviour
 
         if (energyBar == null) energyBar = FindFirstObjectByType<EnergyBar>();
         if (tutorialManager == null) tutorialManager = FindFirstObjectByType<TutorialManager>();
+    }
+
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D: sama keras di mana pun posisi kamera
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
     }
 
     public void Mulai()
@@ -110,6 +146,9 @@ public class DialogBimbingan : MonoBehaviour
             if (canvasBar != null) canvasBar.SetActive(true);
             if (fillBar != null) fillBar.fillAmount = 0f;
 
+            // Suara mulai bersamaan dengan bar berputar
+            MulaiSuaraBar();
+
             float timer = 0f;
             while (timer < durasiBar)
             {
@@ -117,6 +156,9 @@ public class DialogBimbingan : MonoBehaviour
                 if (fillBar != null) fillBar.fillAmount = Mathf.Clamp01(timer / durasiBar);
                 yield return null;
             }
+
+            // Suara berhenti saat bar penuh
+            HentikanSuaraBar();
 
             if (fillBar != null) fillBar.fillAmount = 1f;
             yield return new WaitForSeconds(0.3f);

@@ -25,6 +25,19 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     public Transform titikDosenSenior;          // Titik di depan pintu perpustakaan. Dosen Senior dipindahkan ke sini saat muncul (aman walau objeknya juga dipakai level 1)
     public bool sembunyikanDosenSetelahSelesai = false;   // true = Dosen Senior hilang setelah adegan selesai
 
+    [Header("Peneliti (Scene 3)")]
+    public GameObject penelitiObjek;            // Peneliti di Research Center: dihilangkan begitu MC tiba di perpustakaan (Scene 4 mulai)
+
+    [Header("Berhadapan Dengan Dosen Senior")]
+    public float jarakMulaiDialog = 1.2f;        // dialog baru mulai kalau MC sudah sedekat ini ke Dosen Senior (0 = tidak dicek, langsung saat masuk zona)
+    public bool dekatkanPlayerSaatDialog = true; // MC otomatis melangkah mendekat sampai berhadapan sebelum dialog
+    public float jarakBerhadapan = 0.9f;
+    public float kecepatanMendekat = 2f;
+    public bool hadapSaatDialog = true;          // Dosen Senior dan MC saling menghadap
+    public bool dosenGambarMenghadapKiri = false;   // centang kalau gambar asli Dosen Senior menghadap KIRI
+    public bool playerGambarMenghadapKiri = false;  // centang kalau gambar asli MC menghadap KIRI
+    public bool balikGambarPlayer = false;          // centang kalau MC dibalik lewat flip sprite (bukan lewat animator)
+
     [Header("Box Dialog di Pintu (urut: Dosen Senior lalu Pemain)")]
     public GameObject[] boxDialog;
     public KeyCode tombolLanjutBox = KeyCode.Space;
@@ -54,6 +67,12 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     [Header("Bar Hijau Berputar")]
     public GameObject canvasProgressBar;        // Objek induk bar
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
+
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
 
     [Header("Hasil Setelah Bar Selesai")]
     public int jumlahPoin = 15;                 // Poin yang didapat
@@ -94,6 +113,36 @@ public class AdeganLevel2Scene4 : MonoBehaviour
         // Dosen Senior baru dimunculkan saat Scene 4 siap
         if (siap) MunculkanDosenSenior();
         else if (dosenSeniorObjek != null) dosenSeniorObjek.SetActive(false);
+    }
+
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D: sama keras di mana pun posisi kamera
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
     }
 
     void OnDestroy()
@@ -137,6 +186,14 @@ public class AdeganLevel2Scene4 : MonoBehaviour
         if (!siap || sudahJalan) return;
         if (!other.CompareTag(tagPemain)) return;
 
+        // Dialog baru mulai kalau MC sudah dekat dengan Dosen Senior
+        if (jarakMulaiDialog > 0f && dosenSeniorObjek != null)
+        {
+            Vector3 selisih = other.transform.position - dosenSeniorObjek.transform.position;
+            selisih.z = 0f;
+            if (selisih.magnitude > jarakMulaiDialog) return;
+        }
+
         sudahJalan = true;
         StartCoroutine(Alur());
     }
@@ -179,6 +236,9 @@ public class AdeganLevel2Scene4 : MonoBehaviour
         // 0. MC berhenti di pintu. Aktivitas buku dimatikan sementara supaya tombol E tidak bentrok.
         KunciPemain(true);
 
+        // Scene 4 dimulai: Peneliti hilang, jadi pengulangan aktivitas Scene 3 langsung ke mesin biru
+        if (penelitiObjek != null) penelitiObjek.SetActive(false);
+
         if (bukuPerpus != null)
         {
             if (bukuPerpus.petunjukTekanE != null) bukuPerpus.petunjukTekanE.SetActive(false);
@@ -186,6 +246,10 @@ public class AdeganLevel2Scene4 : MonoBehaviour
         }
 
         yield return new WaitForSeconds(0.3f);
+
+        // Berhadapan dulu dengan Dosen Senior, baru dialog
+        if (dekatkanPlayerSaatDialog) yield return StartCoroutine(DekatkanPlayer());
+        if (hadapSaatDialog) SalingHadap();
 
         // 1. Dua box dialog di pintu
         if (boxDialog == null || boxDialog.Length == 0)
@@ -247,6 +311,9 @@ public class AdeganLevel2Scene4 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        // Suara mulai bersamaan dengan bar berputar
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasi)
         {
@@ -254,6 +321,9 @@ public class AdeganLevel2Scene4 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasi;
             yield return null;
         }
+
+        // Suara berhenti saat bar penuh
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);
@@ -320,6 +390,64 @@ public class AdeganLevel2Scene4 : MonoBehaviour
                 yield return null;
 
             box.SetActive(false);
+        }
+    }
+
+    // MC melangkah mendekat sampai berjarak "jarakBerhadapan" dari Dosen Senior
+    private IEnumerator DekatkanPlayer()
+    {
+        if (pm == null) pm = FindFirstObjectByType<PlayerMovement>();
+        if (pm == null || dosenSeniorObjek == null) yield break;
+
+        Transform p = pm.transform;
+        Vector3 dosenPos = dosenSeniorObjek.transform.position;
+        float waktu = 0f;
+
+        while (waktu < 3f)
+        {
+            Vector3 arah = p.position - dosenPos;
+            arah.z = 0f;
+            if (arah.magnitude <= jarakBerhadapan + 0.02f) break;
+
+            Vector3 tujuan = dosenPos + arah.normalized * jarakBerhadapan;
+            tujuan.z = p.position.z;
+
+            p.position = Vector3.MoveTowards(p.position, tujuan, kecepatanMendekat * Time.deltaTime);
+            SalingHadap();
+            waktu += Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    // Dosen Senior menghadap MC, MC menghadap Dosen Senior
+    private void SalingHadap()
+    {
+        if (pm == null) pm = FindFirstObjectByType<PlayerMovement>();
+        if (pm == null || dosenSeniorObjek == null) return;
+
+        Vector3 arah = dosenSeniorObjek.transform.position - pm.transform.position;   // dari MC ke dosen
+
+        SpriteRenderer srDosen = dosenSeniorObjek.GetComponentInChildren<SpriteRenderer>();
+        if (srDosen != null && Mathf.Abs(arah.x) > 0.01f)
+        {
+            bool keKiri = arah.x > 0f;   // dosen menghadap MC: kalau MC di kirinya, dosen menghadap kiri
+            srDosen.flipX = dosenGambarMenghadapKiri ? !keKiri : keKiri;
+        }
+
+        if (pm.animator != null)
+        {
+            pm.animator.SetFloat("MoveX", Mathf.Abs(arah.x) >= Mathf.Abs(arah.y) ? Mathf.Sign(arah.x) : 0f);
+            pm.animator.SetFloat("MoveY", Mathf.Abs(arah.y) > Mathf.Abs(arah.x) ? Mathf.Sign(arah.y) : 0f);
+        }
+
+        if (balikGambarPlayer && Mathf.Abs(arah.x) > 0.01f)
+        {
+            SpriteRenderer srPlayer = pm.GetComponentInChildren<SpriteRenderer>();
+            if (srPlayer != null)
+            {
+                bool keKiri = arah.x < 0f;
+                srPlayer.flipX = playerGambarMenghadapKiri ? !keKiri : keKiri;
+            }
         }
     }
 

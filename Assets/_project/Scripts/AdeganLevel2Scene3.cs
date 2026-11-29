@@ -8,8 +8,9 @@ using UnityEngine.UI;
 //   2. Dua box dialog (Peneliti, lalu Pemain), Space untuk lanjut
 //   3. Box tutorial pertama (setelah percakapan dengan Peneliti)
 //   4. MC dilepas. Saat MC mendekati mesin penelitian (mesin biru), ikon E muncul. Tekan E: muncul dua box pilihan (Jujur / Curang)
-//   5. Setelah memilih: bar hijau berputar, poin bertambah, box tutorial kedua, reward, energi berkurang
-//   6. MC dibebaskan
+//   5. Setelah memilih: bar hijau berputar, poin bertambah, box tutorial kedua (sekali saja), reward, energi berkurang
+//   6. MC dibebaskan, lalu cooldown (bar bulat terisi pelan-pelan, mesin meredup). Event "Saat Adegan Selesai" dipanggil SEKALI (pengerjaan pertama)
+//   7. Setelah cooldown selesai, mesin bisa dipakai lagi (berulang terus, tanpa dialog). Selama cooldown, E hanya memunculkan teks "istirahat"
 //
 // Pasang script ini di objek zona yang punya Collider2D dengan Is Trigger dicentang (di Research Center).
 // Interaksi mesin TIDAK butuh collider: cukup objek kosong "Titik Mesin" di mesin, jaraknya dihitung dari titik itu.
@@ -41,6 +42,8 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     public Transform titikMesin;                // Objek kosong di mesin biru. Kosong = pakai posisi Ikon E
     public float jarakInteraksi = 1.2f;         // Jarak MC ke titik mesin supaya ikon E muncul (lingkaran hijau terlihat di Scene saat objek ini dipilih)
     public GameObject ikonE;                    // Ikon "E" di mesin biru
+    public GameObject panahKeMesin;             // Opsional: panah penunjuk ke mesin biru. Muncul setelah dialog dan tutorial pertama selesai, hilang saat MC mendekat (ikon E muncul)
+    public bool panahHanyaPertamaKali = true;   // true = panah hanya muncul sebelum pengerjaan pertama (aktivitas berulang tidak memunculkan panah lagi)
     public KeyCode tombolInteraksi = KeyCode.E;
 
     [Header("Pilihan Jujur / Curang")]
@@ -57,23 +60,48 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
 
     [Header("Hasil Setelah Bar Selesai")]
-    public int jumlahPoin = 15;                 // Poin yang didapat
+    public int jumlahPoin = 15;                 // Poin yang didapat (tiap kali selesai)
     public GameObject[] boxTutorialSetelahBar;  // Box tutorial 2 (muncul setelah bar hijau selesai)
+    public bool tutorialBarSekaliSaja = true;   // true = tutorial 2 hanya muncul pada pengerjaan pertama
     public int indexReward = 2;                 // Nomor reward di RewardManager (harus sudah ada). -1 = tanpa reward
-    public float biayaEnergi = 15f;             // Energi yang berkurang setelah selesai
+    public float biayaEnergi = 15f;             // Energi yang berkurang setelah selesai (tiap kali)
     public EnergyBar energyBar;                 // Kosong = dicari otomatis
+
+    [Header("Aktivitas Berulang")]
+    public bool bisaDiulang = true;             // true = setelah cooldown selesai, mesin penelitian bisa dipakai lagi (berulang terus)
+
+    [Header("Cooldown (Bar Bulat)")]
+    public float durasiCooldown = 45f;          // Jeda (detik) sebelum mesin bisa dipakai lagi
+    public GameObject barCooldownBulat;         // Objek induk bar bulat cooldown
+    public Image isiBarCooldown;                // Image bar (Image Type: Filled), terisi pelan-pelan
+    public GameObject teksIstirahat;            // Opsional: teks "Tunggu sebentar" saat E ditekan selama cooldown
+    public float lamaTeksIstirahat = 1.5f;
+
+    [Header("Efek Mesin Saat Cooldown (redup)")]
+    public SpriteRenderer[] spriteMesinRedup;   // Gambar mesin yang diredupkan selama cooldown (kalau mesin berupa sprite sendiri)
+    public GameObject bayanganMesin;            // Opsional: lapisan gelap semi-transparan di atas mesin (kalau mesin menyatu dengan peta)
+    public Color warnaCooldown = new Color(0.45f, 0.45f, 0.45f, 1f);   // Warna mesin saat redup
 
     [Header("Pengaturan Box Tutorial")]
     public GameObject overlayHitam;             // Opsional: panel hitam transparan di belakang box tutorial
     public bool hentikanWaktuSaatTutorial = true;
 
     [Header("Setelah Adegan Selesai")]
-    public UnityEvent saatAdeganSelesai;        // Opsional: untuk menyambung ke scene berikutnya
+    public UnityEvent saatAdeganSelesai;        // Dipanggil sekali, setelah pengerjaan pertama selesai (untuk menyambung ke scene berikutnya)
 
     private bool siap = false;
     private bool sudahJalan = false;
     private bool peringatanBelumSiap = false;   // supaya log "belum siap" hanya muncul sekali
     private int pilihan = 0;                    // 0 = belum memilih, 1 = jujur, 2 = curang
+
+    private bool sedangKegiatan = false;        // True selama pilihan, bar, tutorial, dan reward berjalan
+    private bool cooldownAktif = false;
+    private float cooldownSelesaiPada = 0f;
+    private float teksSembunyiPada = 0f;
+    private Color[] warnaAsli;                  // Warna asli sprite mesin, untuk dikembalikan setelah cooldown
+
+    // True selama kegiatan berjalan (bisa dipakai pop-up level selesai untuk menunggu)
+    public bool SedangSibuk { get { return sedangKegiatan; } }
 
     void Start()
     {
@@ -83,9 +111,22 @@ public class AdeganLevel2Scene3 : MonoBehaviour
         SembunyikanSemua(boxTutorialSetelahDialog);
         SembunyikanSemua(boxTutorialSetelahBar);
         if (ikonE != null) ikonE.SetActive(false);
+        if (panahKeMesin != null) panahKeMesin.SetActive(false);
         if (boxPilihan1 != null) boxPilihan1.SetActive(false);
         if (boxPilihan2 != null) boxPilihan2.SetActive(false);
         if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (barCooldownBulat != null) barCooldownBulat.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (bayanganMesin != null) bayanganMesin.SetActive(false);
+
+        if (spriteMesinRedup != null)
+        {
+            warnaAsli = new Color[spriteMesinRedup.Length];
+            for (int i = 0; i < spriteMesinRedup.Length; i++)
+            {
+                if (spriteMesinRedup[i] != null) warnaAsli[i] = spriteMesinRedup[i].color;
+            }
+        }
 
         if (tombolJujur != null) tombolJujur.onClick.AddListener(PilihJujur);
         if (tombolCurang != null) tombolCurang.onClick.AddListener(PilihCurang);
@@ -105,6 +146,23 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     {
         if (tombolJujur != null) tombolJujur.onClick.RemoveListener(PilihJujur);
         if (tombolCurang != null) tombolCurang.onClick.RemoveListener(PilihCurang);
+    }
+
+    void Update()
+    {
+        // Teks "istirahat" hilang otomatis
+        if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
+            teksIstirahat.SetActive(false);
+
+        // Bar bulat cooldown terisi pelan-pelan, lalu hilang saat selesai
+        if (cooldownAktif)
+        {
+            float sisa = Mathf.Max(0f, cooldownSelesaiPada - Time.time);
+            if (isiBarCooldown != null && durasiCooldown > 0f)
+                isiBarCooldown.fillAmount = 1f - (sisa / durasiCooldown);
+
+            if (Time.time >= cooldownSelesaiPada) SelesaiCooldown();
+        }
     }
 
     // Lingkaran hijau di tab Scene (saat objek ini dipilih): area MC bisa menekan E di mesin
@@ -203,6 +261,13 @@ public class AdeganLevel2Scene3 : MonoBehaviour
         }
     }
 
+    // Menyembunyikan Peneliti (tidak dipanggil otomatis: Peneliti dihilangkan oleh AdeganLevel2Scene4 saat MC tiba di perpustakaan). Bisa dipakai di PemulihProgres saat Continue lewat Scene 4
+    public void SembunyikanPeneliti()
+    {
+        if (penelitiObjek == null) return;
+        penelitiObjek.SetActive(false);
+    }
+
     public void PilihJujur()
     {
         if (pilihan == 0) pilihan = 1;
@@ -296,7 +361,24 @@ public class AdeganLevel2Scene3 : MonoBehaviour
         // 4. MC dilepas. Ikon E muncul saat MC mendekati mesin, tunggu E ditekan
         if (kursiPeneliti != null) kursiPeneliti.TerkunciEksternal = false;
 
-        yield return StartCoroutine(TungguInteraksiMesin());
+        // Kegiatan di mesin: pertama kali lengkap dengan tutorial, lalu berulang (dengan cooldown) selama Bisa Diulang dicentang
+        bool pertamaKali = true;
+
+        while (true)
+        {
+            yield return StartCoroutine(TungguInteraksiMesin(pertamaKali || !panahHanyaPertamaKali));
+            yield return StartCoroutine(AlurKegiatan(pertamaKali));
+
+            pertamaKali = false;
+
+            if (!bisaDiulang) break;
+        }
+    }
+
+    // ---------- Satu kali kegiatan di mesin: pilihan, bar hijau, poin, tutorial, reward, energi, cooldown ----------
+    private IEnumerator AlurKegiatan(bool pertamaKali)
+    {
+        sedangKegiatan = true;
 
         // MC dikunci selama pilihan, bar, dan tutorial kedua
         KunciPemain(true);
@@ -351,11 +433,14 @@ public class AdeganLevel2Scene3 : MonoBehaviour
             Debug.LogWarning("[Adegan L2-S3] ScoreManager.Instance tidak ditemukan di Scene!");
         }
 
-        // 8. Box tutorial kedua (setelah bar hijau selesai)
-        if (boxTutorialSetelahBar == null || boxTutorialSetelahBar.Length == 0)
-            Debug.LogWarning("[Adegan L2-S3] Box Tutorial Setelah Bar masih kosong di Inspector, dilewati.");
-        else
-            yield return StartCoroutine(TampilkanTutorial(boxTutorialSetelahBar));
+        // 8. Box tutorial kedua (setelah bar hijau selesai). Sekali saja kalau Tutorial Bar Sekali Saja dicentang
+        if (pertamaKali || !tutorialBarSekaliSaja)
+        {
+            if (boxTutorialSetelahBar == null || boxTutorialSetelahBar.Length == 0)
+                Debug.LogWarning("[Adegan L2-S3] Box Tutorial Setelah Bar masih kosong di Inspector, dilewati.");
+            else
+                yield return StartCoroutine(TampilkanTutorial(boxTutorialSetelahBar));
+        }
 
         // 9. Reward (muncul sendiri, lalu hilang sendiri)
         if (indexReward >= 0 && RewardManager.Instance != null)
@@ -370,11 +455,27 @@ public class AdeganLevel2Scene3 : MonoBehaviour
             energyBar.CekEnergiHabis();
         }
 
-        Selesai();
+        // 11. Cooldown (bar bulat + mesin redup), lalu MC dibebaskan
+        if (bisaDiulang) MulaiCooldown();
+
+        BebaskanMC();
+        sedangKegiatan = false;
+
+        // Event untuk scene berikutnya hanya dipanggil sekali (pengerjaan pertama)
+        if (pertamaKali)
+        {
+            saatAdeganSelesai.Invoke();
+            Debug.Log("[Adegan L2-S3] Scene 3 Mengikuti penelitian selesai.");
+        }
+        else
+        {
+            Debug.Log("[Adegan L2-S3] Aktivitas penelitian ulang selesai.");
+        }
     }
 
-    // Ikon E hanya muncul saat MC berada dalam "Jarak Interaksi" dari mesin. Tekan E di jarak itu untuk lanjut.
-    private IEnumerator TungguInteraksiMesin()
+    // Ikon E hanya muncul saat MC berada dalam "Jarak Interaksi" dari mesin dan mesin tidak sedang cooldown.
+    // Tekan E di jarak itu untuk lanjut. Selama cooldown, E hanya memunculkan teks "istirahat".
+    private IEnumerator TungguInteraksiMesin(bool tampilkanPanah)
     {
         Transform acuan = AcuanMesin();
         if (acuan == null)
@@ -391,15 +492,76 @@ public class AdeganLevel2Scene3 : MonoBehaviour
             }
 
             bool dekat = (acuan == null) || (pemain != null && Vector2.Distance(acuan.position, pemain.position) <= jarakInteraksi);
+            bool sedangCooldown = Time.time < cooldownSelesaiPada;
 
-            if (ikonE != null && ikonE.activeSelf != dekat) ikonE.SetActive(dekat);
+            // Ikon E: hanya saat dekat dan tidak cooldown
+            bool ikonTampil = dekat && !sedangCooldown;
+            if (ikonE != null && ikonE.activeSelf != ikonTampil) ikonE.SetActive(ikonTampil);
 
-            if (dekat && Input.GetKeyDown(tombolInteraksi)) break;
+            // Panah ke mesin: tampil selama MC masih jauh, hilang saat MC mendekat (saat ikon E muncul)
+            bool panahTampil = tampilkanPanah && !dekat;
+            if (panahKeMesin != null && panahKeMesin.activeSelf != panahTampil) panahKeMesin.SetActive(panahTampil);
+
+            if (dekat && Input.GetKeyDown(tombolInteraksi))
+            {
+                if (!sedangCooldown) break;
+
+                // Selama cooldown: E tidak memulai kegiatan, hanya memunculkan teks istirahat
+                if (teksIstirahat != null)
+                {
+                    teksIstirahat.SetActive(true);
+                    teksSembunyiPada = Time.time + lamaTeksIstirahat;
+                }
+            }
 
             yield return null;
         }
 
         if (ikonE != null) ikonE.SetActive(false);
+        if (panahKeMesin != null) panahKeMesin.SetActive(false);
+    }
+
+    // ---------- Cooldown ----------
+    private void MulaiCooldown()
+    {
+        cooldownSelesaiPada = Time.time + durasiCooldown;
+        cooldownAktif = true;
+
+        if (barCooldownBulat == null || isiBarCooldown == null)
+            Debug.LogWarning("[Adegan L2-S3] Bar Cooldown Bulat atau Isi Bar Cooldown belum diisi di Inspector, jadi bar tidak tampil.");
+
+        if (isiBarCooldown != null) isiBarCooldown.fillAmount = 0f;
+        if (barCooldownBulat != null) barCooldownBulat.SetActive(true);
+
+        // Mesin meredup selama cooldown
+        RedupkanMesin(true);
+    }
+
+    private void SelesaiCooldown()
+    {
+        cooldownAktif = false;
+        if (barCooldownBulat != null) barCooldownBulat.SetActive(false);
+
+        // Mesin terang lagi, siap dipakai
+        RedupkanMesin(false);
+        Debug.Log("[Adegan L2-S3] Cooldown selesai, mesin penelitian siap dipakai lagi.");
+    }
+
+    private void RedupkanMesin(bool redup)
+    {
+        if (spriteMesinRedup != null)
+        {
+            for (int i = 0; i < spriteMesinRedup.Length; i++)
+            {
+                if (spriteMesinRedup[i] == null) continue;
+
+                spriteMesinRedup[i].color = redup
+                    ? warnaCooldown
+                    : ((warnaAsli != null && i < warnaAsli.Length) ? warnaAsli[i] : Color.white);
+            }
+        }
+
+        if (bayanganMesin != null) bayanganMesin.SetActive(redup);
     }
 
     // Box tutorial: game berhenti (opsional) dan layar digelapkan selama box tampil
@@ -459,14 +621,10 @@ public class AdeganLevel2Scene3 : MonoBehaviour
         pm.enabled = !kunci;
     }
 
-    private void Selesai()
+    // MC bebas bergerak dan berdiri lagi
+    private void BebaskanMC()
     {
-        // MC bebas bergerak dan berdiri lagi
         KunciPemain(false);
         if (kursiPeneliti != null) kursiPeneliti.TerkunciEksternal = false;
-
-        saatAdeganSelesai.Invoke();
-
-        Debug.Log("[Adegan L2-S3] Scene 3 Mengikuti penelitian selesai.");
     }
 }

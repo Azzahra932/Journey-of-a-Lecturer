@@ -366,9 +366,14 @@ public class LaptopKelas : MonoBehaviour
         // Kunci kursi supaya player tidak bisa berdiri selama box tampil
         if (kursiKelas != null) kursiKelas.TerkunciEksternal = true;
 
-        // Urutan penting: overlay dulu, baru box
-        if (overlayHitam != null) overlayHitam.SetActive(true);
-        if (boxTutorial != null) boxTutorial.SetActive(true);
+        // Overlay ditaruh tepat di belakang box, jadi box selalu tampil di ATAS overlay
+        if (overlayHitam != null && boxTutorial != null)
+            UrutanUI.TampilkanDiAtasOverlay(overlayHitam, boxTutorial);
+        else
+        {
+            if (overlayHitam != null) overlayHitam.SetActive(true);
+            if (boxTutorial != null) boxTutorial.SetActive(true);
+        }
 
         // Jeda singkat supaya tombol yang sedang ditekan tidak langsung menutup box
         yield return new WaitForSeconds(0.3f);

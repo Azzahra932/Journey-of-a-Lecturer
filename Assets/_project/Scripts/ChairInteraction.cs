@@ -18,6 +18,7 @@ public class ChairInteraction : MonoBehaviour
     [Header("Referensi Panah & Dialog")]
     public GameObject panahKeKursi;       // Panah kursi yang akan dimatikan
     public GameObject dialogueBoxUI;      // Box Teks / Dialogue Manager
+    public bool dialogMuncullagiDiLevel2 = false;   // false = di Level 2 box dialog ini TIDAK muncul lagi saat duduk. true = muncul lagi saat duduk pertama kali di Level 2
 
     [Header("Panah Hanya Untuk Scene 2")]
     public bool panahHanyaSekali = true;            // true = setelah duduk pertama kali, panah tidak muncul lagi walau dinyalakan script lain
@@ -69,13 +70,13 @@ public class ChairInteraction : MonoBehaviour
     // karena SudahPernahDuduk tidak direset.
     public void SiapkanLevelBaru()
     {
-        sudahPernahDialog = false;
+        sudahPernahDialog = !dialogMuncullagiDiLevel2;   // Level 2: box dialog tidak muncul lagi (kecuali dicentang)
         level2Aktif = true;   // panah kursi kelas (dan panah lain di daftar) dimatikan terus di level 2
 
         // Level 2 punya Scene 1 sendiri: kursi terkunci lagi sampai Scene 1 level 2 selesai
         if (butuhScene1Selesai && kunciUlangDiLevel2) Scene2Terbuka = false;
 
-        Debug.Log("[ChairInteraction] Level 2: box percakapan akan muncul lagi saat duduk (tanpa panah).");
+        Debug.Log("[ChairInteraction] Level 2: box percakapan " + (dialogMuncullagiDiLevel2 ? "akan muncul lagi" : "tidak muncul lagi") + " saat duduk (tanpa panah).");
     }
 
     // Dipanggil dari akhir Scene 1 (level 1 dan level 2), lewat event di Inspector: kursi kelas boleh dipakai
