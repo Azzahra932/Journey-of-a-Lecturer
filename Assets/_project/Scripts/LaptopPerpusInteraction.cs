@@ -7,11 +7,20 @@ using TMPro;
 // Terbuka setelah Scene 4 selesai (dipanggil otomatis dari AdeganLevel2Scene4, atau lewat BukaAktivitasBerulang()).
 // Alur: MC duduk di kursi perpustakaan -> ikon E -> tekan E -> dua box pilihan (Jujur / Curang)
 //       -> bar hijau berputar (+ sound) -> poin -> reward -> energi berkurang -> cooldown (layar laptop redup + baterai).
-// Saat level 3 dimulai, cooldown dari level 2 diputus lewat ResetCooldown() (event "Saat Masuk Level 3").
+// Setelah level 2 selesai (level aktif > levelAktivitas), laptop mati total dan tidak ikut ke level 3 dst.
+//
+// Kalau E ditekan dan tidak terjadi apa-apa, lihat Console: tiap E ditekan dicetak status laptop (Log Diagnosis).
+// Kalau TIDAK ada log sama sekali, komponen ini sedang dimatikan (enabled = false) oleh adegan lain.
 public class LaptopPerpusInteraction : MonoBehaviour
 {
     [Header("Status")]
     public bool terbuka = false;                // Baru bisa dipakai setelah Scene 4 selesai
+    public bool logDiagnosis = true;            // Cetak status laptop di Console tiap tombol E ditekan (matikan kalau sudah beres)
+
+    [Header("Level")]
+    public bool hanyaDiLevelTertentu = true;    // true = laptop hanya berfungsi di level di bawah. Mulai level berikutnya (3, 4, 5) mati total
+    public int levelAktivitas = 2;              // Level tempat laptop berfungsi (dibaca dari DaftarMisi.levelAktif)
+    public bool sembunyikanLaptopDiLevelAtas = false;   // true = gambar laptop juga dihilangkan di level berikutnya (kalau laptop tidak dipakai di level 3)
 
     [Header("Sembunyikan Sebelum Terbuka (Level 1)")]
     [Tooltip("Centang = laptop ini tidak terlihat dan tidak bisa menghalangi sebelum Scene 4 Level 2 selesai (jadi tidak muncul di Level 1), lalu muncul sendiri saat terbuka. Objeknya TETAP aktif di Hierarchy, jangan dimatikan manual.")]
@@ -22,11 +31,13 @@ public class LaptopPerpusInteraction : MonoBehaviour
     [Header("Syarat Duduk")]
     public KursiPerpusInteraction kursiPerpus;  // MC harus duduk di kursi perpustakaan
     public KeyCode tombolInteraksi = KeyCode.E;
+    [Tooltip("Jeda (detik) setelah MC duduk sebelum tombol interaksi laptop dibaca. Mencegah tombol duduk langsung membuka box pilihan.")]
+    public float jedaSetelahDuduk = 0.3f;
 
     [Header("Ikon E")]
     public GameObject petunjukTekanE;           // Ikon E di atas laptop (boleh objek yang sama dengan Ikon E di adegan Scene 4)
 
-    [Header("Pilihan Jujur / Curang")]
+    [Header("Pilihan Jujur / Curang (WAJIB diisi di komponen ini, sebaiknya duplikat terpisah dari yang ada di adegan Scene 4)")]
     public GameObject boxPilihan1;              // Box pilihan jujur
     public GameObject boxPilihan2;              // Box pilihan curang
     public Button tombolJujur;                  // Button di box jujur (jangan isi On Click di Inspector, dipasang lewat script)
@@ -70,9 +81,18 @@ public class LaptopPerpusInteraction : MonoBehaviour
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
     private float waktuTerbuka = 0f;
+    private bool dudukSebelumnya = false;
+    private float waktuMulaiDuduk = 0f;
     private int pilihan = 0;                    // 0 = belum memilih, 1 = jujur, 2 = curang
+    private bool dibersihkanSekali = false;     // Pembersihan level atas baru dilakukan sekali
 
     public bool SedangSibuk { get { return sedangBekerja; } }
+
+    // Level setelah level aktivitas (3, 4, 5): laptop tidak berfungsi lagi
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAktivitas;
+    }
 
     void Start()
     {
@@ -94,6 +114,29 @@ public class LaptopPerpusInteraction : MonoBehaviour
 
         if (tombolJujur != null) tombolJujur.onClick.AddListener(PilihJujur);
         if (tombolCurang != null) tombolCurang.onClick.AddListener(PilihCurang);
+    }
+
+    // Kalau komponen ini sempat dimatikan lalu dinyalakan lagi (mis. oleh adegan lain) saat Alur() sedang jalan,
+    // coroutine-nya ikut mati dan sedangBekerja bisa tertinggal true selamanya. Di sini keadaannya dipulihkan.
+    void OnEnable()
+    {
+        if (sedangBekerja)
+        {
+            Debug.LogWarning("[LaptopPerpus] Aktivitas sebelumnya terputus (komponen sempat dimatikan). Status dipulihkan supaya laptop bisa dipakai lagi.");
+            sedangBekerja = false;
+            pilihan = 0;
+            if (kursiPerpus != null) kursiPerpus.TerkunciEksternal = false;
+            if (boxPilihan1 != null) boxPilihan1.SetActive(false);
+            if (boxPilihan2 != null) boxPilihan2.SetActive(false);
+            if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+
+            // Aktivitas yang terputus dianggap belum selesai, jadi tidak ada cooldown tersisa dari sebelumnya
+            if (!cooldownAktif)
+            {
+                cooldownSelesaiPada = 0f;
+                if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+            }
+        }
     }
 
     void OnDisable()
@@ -149,10 +192,27 @@ public class LaptopPerpusInteraction : MonoBehaviour
         }
     }
 
+    // Menyalakan box pilihan dan memastikan terlihat: semua parent dipaksa aktif, lalu box dipindah ke urutan paling atas di Canvas
+    private void NyalakanBox(GameObject box)
+    {
+        if (box == null) return;
+
+        Transform t = box.transform.parent;
+        while (t != null)
+        {
+            if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
+            t = t.parent;
+        }
+
+        box.SetActive(true);
+        box.transform.SetAsLastSibling();   // tampil paling atas, tidak tertutup box atau overlay lain
+    }
+
     // Hanya memunculkan laptop (gambar dan collider), aktivitas berulang BELUM terbuka.
     // Dipanggil saat laptop harus terlihat tapi belum dipakai, mis. selama Scene 4 atau saat masuk Level 2.
     public void TampilkanLaptop()
     {
+        if (LevelSudahLewat()) return;
         AturTampilan(true);
     }
 
@@ -167,6 +227,8 @@ public class LaptopPerpusInteraction : MonoBehaviour
     // Dipanggil setelah Scene 4 selesai
     public void BukaAktivitasBerulang()
     {
+        if (LevelSudahLewat()) return;
+
         AturTampilan(true);
         terbuka = true;
         waktuTerbuka = Time.time;
@@ -174,8 +236,8 @@ public class LaptopPerpusInteraction : MonoBehaviour
         Debug.Log("[LaptopPerpus] Aktivitas karya ilmiah terbuka untuk dikerjakan berulang.");
     }
 
-    // Dipanggil saat level 3 dimulai (event "Saat Masuk Level 3" di PopupLevel2Selesai):
-    // cooldown (baterai mengisi) dari level 2 diputus, laptop langsung siap dipakai dari keadaan penuh
+    // Boleh dipanggil dari event "Saat Masuk Level 3" (tidak wajib lagi, karena laptop sudah mati otomatis di level 3 ke atas).
+    // Cooldown (baterai mengisi) diputus dan laptop siap dipakai dari keadaan penuh.
     public void ResetCooldown()
     {
         // Aktivitas sedang berjalan: biarkan selesai, tapi cooldown tidak dimulai setelahnya
@@ -185,6 +247,12 @@ public class LaptopPerpusInteraction : MonoBehaviour
             return;
         }
 
+        BersihkanCooldown();
+        Debug.Log("[LaptopPerpus] Cooldown diputus, laptop perpustakaan siap dipakai.");
+    }
+
+    private void BersihkanCooldown()
+    {
         cooldownAktif = false;
         cooldownSelesaiPada = 0f;
 
@@ -192,8 +260,6 @@ public class LaptopPerpusInteraction : MonoBehaviour
         if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
         if (teksIstirahat != null) teksIstirahat.SetActive(false);
         if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
-
-        Debug.Log("[LaptopPerpus] Cooldown diputus, laptop perpustakaan siap dipakai.");
     }
 
     public void PilihJujur()
@@ -208,6 +274,37 @@ public class LaptopPerpusInteraction : MonoBehaviour
 
     void Update()
     {
+        // Level 3 ke atas: laptop mati total (ikon, baterai, dan cooldown dibersihkan, E tidak dibaca lagi)
+        if (LevelSudahLewat())
+        {
+            // Aktivitas sedang berjalan (jarang terjadi): dibiarkan selesai dulu, dibersihkan sesudahnya
+            if (sedangBekerja) return;
+
+            if (!dibersihkanSekali)
+            {
+                dibersihkanSekali = true;
+                if (petunjukTekanE != null) petunjukTekanE.SetActive(false);
+                BersihkanCooldown();
+                if (sembunyikanLaptopDiLevelAtas) AturTampilan(false);
+                Debug.Log("[LaptopPerpus] Level " + DaftarMisi.levelAktif + ": aktivitas laptop Level 2 dimatikan.");
+            }
+            return;
+        }
+        dibersihkanSekali = false;
+
+        // Diagnosis: status laptop tiap kali E ditekan (kalau tidak ada log sama sekali, komponen ini sedang dimatikan adegan lain)
+        if (logDiagnosis && Input.GetKeyDown(tombolInteraksi))
+        {
+            bool dudukLog = (kursiPerpus == null) || kursiPerpus.sedangDuduk;
+            Debug.Log("[LaptopPerpus] E ditekan. terbuka=" + terbuka
+                + ", sedangBekerja=" + sedangBekerja
+                + ", duduk=" + dudukLog + (kursiPerpus == null ? " (slot Kursi Perpus kosong)" : "")
+                + ", sisaCooldown=" + Mathf.Max(0f, cooldownSelesaiPada - Time.time).ToString("0.0") + " detik"
+                + ", timeScale=" + Time.timeScale
+                + ", boxPilihan=" + ((boxPilihan1 != null && boxPilihan2 != null) ? "terisi" : "KOSONG")
+                + ", tombolJujur/Curang=" + ((tombolJujur != null && tombolCurang != null) ? "terisi" : "KOSONG"));
+        }
+
         // Terbuka dicentang kapan pun (termasuk saat Play di Inspector): laptop ikut muncul
         if (terbuka && !sedangTampil) AturTampilan(true);
 
@@ -235,17 +332,28 @@ public class LaptopPerpusInteraction : MonoBehaviour
         }
 
         bool duduk = (kursiPerpus == null) || kursiPerpus.sedangDuduk;
-        bool bolehTekanE = Time.time - waktuTerbuka >= 0.5f;   // cegah tombol E dari adegan sebelumnya terbaca lagi
+        if (duduk && !dudukSebelumnya) waktuMulaiDuduk = Time.time;
+        dudukSebelumnya = duduk;
+
+        bool bolehTekanE = Time.time - waktuTerbuka >= 0.5f   // cegah tombol E dari adegan sebelumnya terbaca lagi
+                           && Time.time - waktuMulaiDuduk >= jedaSetelahDuduk;   // cegah tombol duduk langsung terbaca sebagai tombol laptop
 
         // Selama cooldown, E tidak membuka pilihan
         if (Time.time < cooldownSelesaiPada)
         {
             if (petunjukTekanE != null) petunjukTekanE.SetActive(false);
 
-            if (duduk && bolehTekanE && Input.GetKeyDown(tombolInteraksi) && teksIstirahat != null)
+            if (duduk && bolehTekanE && Input.GetKeyDown(tombolInteraksi))
             {
-                teksIstirahat.SetActive(true);
-                teksSembunyiPada = Time.time + lamaTeksIstirahat;
+                if (teksIstirahat != null)
+                {
+                    teksIstirahat.SetActive(true);
+                    teksSembunyiPada = Time.time + lamaTeksIstirahat;
+                }
+                else if (logDiagnosis)
+                {
+                    Debug.Log("[LaptopPerpus] Laptop masih cooldown (" + Mathf.Max(0f, cooldownSelesaiPada - Time.time).ToString("0") + " detik lagi), E belum membuka pilihan. Slot Teks Istirahat kosong, jadi tidak ada teks yang tampil.");
+                }
             }
             return;
         }
@@ -258,7 +366,10 @@ public class LaptopPerpusInteraction : MonoBehaviour
 
     private IEnumerator Alur()
     {
+        Debug.Log("[LaptopPerpus] Alur DIMULAI. timeScale=" + Time.timeScale);
+
         sedangBekerja = true;
+        cooldownDibatalkan = false;
         if (petunjukTekanE != null) petunjukTekanE.SetActive(false);
 
         // MC tidak bisa berdiri selama aktivitas berjalan
@@ -266,13 +377,28 @@ public class LaptopPerpusInteraction : MonoBehaviour
 
         // 1. Dua box pilihan (jujur / curang)
         pilihan = 0;
-        if (boxPilihan1 != null) boxPilihan1.SetActive(true);
-        if (boxPilihan2 != null) boxPilihan2.SetActive(true);
 
-        while (pilihan == 0) yield return null;
+        if (boxPilihan1 == null && boxPilihan2 == null)
+        {
+            // Box pilihan belum diisi di komponen ini: jangan macet menunggu pilihan yang tidak akan pernah datang
+            Debug.LogWarning("[LaptopPerpus] Box Pilihan 1 / 2 belum diisi di komponen LaptopPerpusInteraction (ini terpisah dari box di adegan Scene 4). Seret box jujur dan box curang ke slot itu. Sementara ini dianggap memilih jujur.");
+            pilihan = 1;
+        }
+        else
+        {
+            if (tombolJujur == null || tombolCurang == null)
+                Debug.LogWarning("[LaptopPerpus] Tombol Jujur / Tombol Curang belum diisi di komponen LaptopPerpusInteraction, jadi klik di box tidak akan terbaca. Seret Button di dalam box ke slot itu.");
 
-        if (boxPilihan1 != null) boxPilihan1.SetActive(false);
-        if (boxPilihan2 != null) boxPilihan2.SetActive(false);
+            NyalakanBox(boxPilihan1);
+            NyalakanBox(boxPilihan2);
+            Debug.Log("[LaptopPerpus] Box pilihan dinyalakan. box1 aktif=" + (boxPilihan1 != null && boxPilihan1.activeInHierarchy)
+                + ", box2 aktif=" + (boxPilihan2 != null && boxPilihan2.activeInHierarchy));
+
+            while (pilihan == 0) yield return null;
+
+            if (boxPilihan1 != null) boxPilihan1.SetActive(false);
+            if (boxPilihan2 != null) boxPilihan2.SetActive(false);
+        }
 
         float durasi = durasiJujur;
 
@@ -333,11 +459,13 @@ public class LaptopPerpusInteraction : MonoBehaviour
         }
 
         // 6. Cooldown: layar laptop redup + baterai. Dilewati kalau level sudah berganti saat aktivitas berjalan
-        if (!cooldownDibatalkan) MulaiCooldown();
+        if (!cooldownDibatalkan && !LevelSudahLewat()) MulaiCooldown();
         cooldownDibatalkan = false;
 
         if (kursiPerpus != null) kursiPerpus.TerkunciEksternal = false;
         sedangBekerja = false;
+
+        Debug.Log("[LaptopPerpus] Alur SELESAI. Cooldown " + durasiCooldown + " detik, setelah itu bisa diulang.");
     }
 
     private void MulaiCooldown()

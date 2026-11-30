@@ -20,6 +20,11 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 3 dulu
     public string tagPemain = "Player";
 
+    [Header("Level Adegan")]
+    public bool hanyaDiLevelTertentu = true;    // true = adegan ini hanya untuk level di bawah. Mulai level berikutnya (3, 4, 5) fungsinya mati total
+    public int levelAdegan = 2;                 // Level tempat adegan ini berfungsi (dibaca dari DaftarMisi.levelAktif)
+    public bool sembunyikanDosenDiLevelAtas = true;   // true = Dosen Senior di pintu perpustakaan dihilangkan begitu level berikutnya mulai
+
     [Header("Dosen Senior")]
     public GameObject dosenSeniorObjek;         // Dosen Senior di depan pintu. Nonaktif di awal, muncul saat Scene 4 siap
     public Transform titikDosenSenior;          // Titik di depan pintu perpustakaan. Dosen Senior dipindahkan ke sini saat muncul (aman walau objeknya juga dipakai level 1)
@@ -92,6 +97,7 @@ public class AdeganLevel2Scene4 : MonoBehaviour
 
     private PlayerMovement pm;
     private bool pemainDikunci = false;
+    private bool selesaiTercatat = false;       // true setelah Selesai() dipanggil
 
     void Start()
     {
@@ -118,6 +124,36 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     void OnDisable()
     {
         HentikanSuaraBar();
+    }
+
+    // Level setelah level adegan (3, 4, 5): adegan ini tidak berfungsi lagi
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAdegan;
+    }
+
+    private bool dibersihkanSekali = false;
+
+    void Update()
+    {
+        if (!LevelSudahLewat())
+        {
+            dibersihkanSekali = false;
+            return;
+        }
+
+        // Adegan sedang berjalan (jarang terjadi): dibiarkan selesai, dibersihkan sesudahnya
+        if (sudahJalan && !selesaiTercatat) return;
+
+        if (ikonE != null && ikonE.activeSelf) ikonE.SetActive(false);
+        if (panahKeKursi != null && panahKeKursi.activeSelf) panahKeKursi.SetActive(false);
+
+        if (!dibersihkanSekali)
+        {
+            dibersihkanSekali = true;
+            if (sembunyikanDosenDiLevelAtas && dosenSeniorObjek != null) dosenSeniorObjek.SetActive(false);
+            Debug.Log("[Adegan L2-S4] Level " + DaftarMisi.levelAktif + ": adegan Level 2 dimatikan (Dosen Senior di pintu dihilangkan).");
+        }
     }
 
     // ---------- Sound effect bar berputar ----------
@@ -169,6 +205,7 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel2Scene3
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;   // level 3 ke atas: Dosen Senior tidak dimunculkan lagi
         siap = true;
         MunculkanDosenSenior();
         Debug.Log("[Adegan L2-S4] Scene 4 siap, Dosen Senior menunggu di pintu perpustakaan.");
@@ -184,6 +221,7 @@ public class AdeganLevel2Scene4 : MonoBehaviour
     private void CobaMulai(Collider2D other)
     {
         if (!siap || sudahJalan) return;
+        if (LevelSudahLewat()) return;   // level 3 ke atas: adegan Level 2 tidak bisa mulai
         if (!other.CompareTag(tagPemain)) return;
 
         // Dialog baru mulai kalau MC sudah dekat dengan Dosen Senior
@@ -481,6 +519,7 @@ public class AdeganLevel2Scene4 : MonoBehaviour
 
     private void Selesai()
     {
+        selesaiTercatat = true;
         // MC bebas berdiri lagi, aktivitas buku menyala lagi
         if (kursiPerpus != null) kursiPerpus.TerkunciEksternal = false;
         // Buku digantikan laptop: aktivitas buku tetap mati, aktivitas laptop berulang dibuka

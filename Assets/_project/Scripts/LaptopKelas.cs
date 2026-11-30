@@ -86,12 +86,17 @@ public class LaptopKelas : MonoBehaviour
     // True selama mengajar berjalan sampai semua langkah akhirnya (tutorial, reward) selesai
     public bool SedangSibuk { get { return status == Status.Bekerja || status == Status.Menyelesaikan; } }
 
+    [Header("Laptop Kelas Hanya Level 1 dan 2")]
+    public bool matikanDiLevelAtas = true;       // true = mulai level di bawah, laptop kelas mati total: ikon E, baterai, cooldown, dan bar tidak muncul
+    public int levelLaptopMati = 3;              // Level pertama laptop kelas mati (dibaca dari DaftarMisi.levelAktif)
+
     [Header("Level Berikutnya")]
     public bool mulaiModeBerulang = false; // Centang di level 2: langsung tanpa panah petunjuk dan tanpa box tutorial
 
     private bool modeBerulang = false;     // True setelah Scene 5: tanpa panah petunjuk dan tanpa box tutorial
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
+    private bool laptopMati = false;       // true selama level 3 ke atas
 
     // Cegah tombol E untuk DUDUK ikut terbaca sebagai E untuk laptop
     private bool dudukSebelumnya = false;
@@ -253,8 +258,38 @@ public class LaptopKelas : MonoBehaviour
         return kursiKelas != null && kursiKelas.dialogueBoxUI != null && kursiKelas.dialogueBoxUI.activeInHierarchy;
     }
 
+    // Level 3 ke atas: laptop kelas tidak dipakai lagi. Semua tampilannya (ikon E, baterai, hitung mundur, bar) dimatikan
+    private bool CekLaptopMati()
+    {
+        bool harusMati = matikanDiLevelAtas && DaftarMisi.levelAktif >= levelLaptopMati;
+
+        if (harusMati && !laptopMati)
+        {
+            laptopMati = true;
+            ResetStatusLaptop();
+            Debug.Log("[LaptopKelas] Level " + DaftarMisi.levelAktif + ": laptop kelas dimatikan (hanya untuk level 1 dan 2).");
+        }
+        else if (!harusMati && laptopMati)
+        {
+            laptopMati = false;   // kembali ke level 1 / 2: laptop berfungsi lagi
+        }
+
+        if (!laptopMati) return false;
+
+        if (promptPressE != null && promptPressE.activeSelf) promptPressE.SetActive(false);
+        if (ikonBateraiLemah != null && ikonBateraiLemah.activeSelf) ikonBateraiLemah.SetActive(false);
+        if (teksCountdown != null && teksCountdown.gameObject.activeSelf) teksCountdown.gameObject.SetActive(false);
+        if (teksIstirahat != null && teksIstirahat.activeSelf) teksIstirahat.SetActive(false);
+        if (status != Status.Menyelesaikan && canvasProgressBar != null && canvasProgressBar.activeSelf) canvasProgressBar.SetActive(false);
+        if (spriteLaptop != null && spriteLaptop.color != warnaNormal) spriteLaptop.color = warnaNormal;
+
+        return true;
+    }
+
     void Update()
     {
+        if (CekLaptopMati()) return;
+
         // Catat saat player baru saja duduk (Tpngajar baru aktif)
         bool dudukSekarang = playerTransform != null && playerTransform.gameObject.activeInHierarchy;
         if (dudukSekarang && !dudukSebelumnya) waktuMulaiDuduk = Time.time;

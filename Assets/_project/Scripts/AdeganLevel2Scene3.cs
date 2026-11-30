@@ -41,6 +41,7 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     [Header("Level Mesin")]
     public bool hanyaDiLevelTertentu = true;    // true = mesin hanya berfungsi di level di bawah (level lain: ikon E dan panah tidak muncul, E tidak bekerja)
     public int levelMesin = 2;                  // Level tempat mesin berfungsi (dibaca dari DaftarMisi.levelAktif)
+    public GameObject[] objekLevel2Disembunyikan;   // Opsional: objek khusus Level 2 yang harus hilang di level setelahnya (mesin biru, meja peneliti, dll). Peneliti dan tampilan cooldown/ikon sudah otomatis. Ruangan ini dipakai bimbingan mahasiswa di Level 3
 
     [Header("Mesin Penelitian (ikon E muncul saat MC mendekat)")]
     public Transform titikMesin;                // Objek kosong di mesin biru. Kosong = pakai posisi Ikon E
@@ -153,8 +154,53 @@ public class AdeganLevel2Scene3 : MonoBehaviour
         if (tombolCurang != null) tombolCurang.onClick.RemoveListener(PilihCurang);
     }
 
+    // Level setelah level mesin (Level 3, 4, 5): ruangan ini bukan lagi tempat penelitian Level 2.
+    // Peneliti, mesin, ikon, panah, dan cooldown dihilangkan, dan adegan ini tidak bisa mulai lagi
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelMesin;
+    }
+
+    private bool level2DibersihkanSekali = false;
+
+    private void BersihkanLevel2()
+    {
+        if (penelitiObjek != null && penelitiObjek.activeSelf) penelitiObjek.SetActive(false);
+
+        if (ikonE != null && ikonE.activeSelf) ikonE.SetActive(false);
+        if (panahKeMesin != null && panahKeMesin.activeSelf) panahKeMesin.SetActive(false);
+        if (barCooldownBulat != null && barCooldownBulat.activeSelf) barCooldownBulat.SetActive(false);
+        if (teksIstirahat != null && teksIstirahat.activeSelf) teksIstirahat.SetActive(false);
+
+        if (objekLevel2Disembunyikan != null)
+        {
+            foreach (GameObject o in objekLevel2Disembunyikan)
+            {
+                if (o != null && o.activeSelf) o.SetActive(false);
+            }
+        }
+
+        if (!level2DibersihkanSekali)
+        {
+            level2DibersihkanSekali = true;
+            cooldownAktif = false;
+            cooldownSelesaiPada = 0f;
+            RedupkanMesin(false);
+            if (bayanganMesin != null) bayanganMesin.SetActive(false);
+            Debug.Log("[Adegan L2-S3] Level " + DaftarMisi.levelAktif + ": Peneliti dan mesin Level 2 dihilangkan (ruangan dipakai Level 3).");
+        }
+    }
+
     void Update()
     {
+        if (LevelSudahLewat())
+        {
+            BersihkanLevel2();
+            return;
+        }
+
+        level2DibersihkanSekali = false;
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);
@@ -190,6 +236,7 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     // Dipanggil dari event "Saat Mengajar Pertama Level 2 Selesai" di LaptopKelas
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;   // level 3 ke atas: Peneliti tidak dimunculkan lagi
         siap = true;
         NonaktifkanBimbingan();
         if (penelitiObjek != null) penelitiObjek.SetActive(true);
@@ -202,6 +249,7 @@ public class AdeganLevel2Scene3 : MonoBehaviour
     private void CobaMulai(Collider2D other)
     {
         if (sudahJalan) return;
+        if (LevelSudahLewat()) return;   // level 3 ke atas: adegan Level 2 tidak bisa mulai
         if (!other.CompareTag(tagPemain)) return;
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya bisa dicentang saat game sedang Play

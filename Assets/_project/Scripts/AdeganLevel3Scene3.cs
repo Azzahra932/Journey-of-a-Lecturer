@@ -13,6 +13,7 @@ using UnityEngine.UI;
 //   6. Mahasiswa berjalan keluar, lalu box tutorial (di atas overlay hitam)
 //   7. Energi berkurang, cooldown lingkaran mulai (lingkaran terisi bertahap, kursi MC meredup), MC dibebaskan
 //   8. Opsional (Bisa Diulang): setelah cooldown penuh dan MC duduk lagi di kursi, mahasiswa datang lagi
+//   9. Mulai Level 4 (DaftarMisi.levelAktif >= Level Berakhir): scene ini mati total, tidak ikut ke level 4
 //
 // Script ini dipasang di objek apa saja (tidak perlu collider). Tidak bergantung pada NPCBimbingan / DialogBimbingan Level 1,
 // tapi boleh memakai objek mahasiswa dan jalur yang sama dengan Level 1 Scene 3.
@@ -23,6 +24,10 @@ public class AdeganLevel3Scene3 : MonoBehaviour
 {
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 2 dulu
+
+    [Header("Batas Level (scene ini mati di level berikutnya)")]
+    public bool hanyaDiLevelTertentu = true;    // true = scene ini hanya berfungsi di Level 3. Mulai level berikutnya mati total
+    public int levelBerakhir = 4;               // Mulai level ini (4, 5, ...) scene ini berhenti otomatis (dibaca dari DaftarMisi.levelAktif)
 
     [Header("Kursi MC di Research Center (adegan mulai saat MC duduk di sini)")]
     public InteractiveDesk kursiMC;             // Kursi tempat MC duduk (komponen InteractiveDesk). Kosong = pakai Titik Research di bawah
@@ -104,6 +109,8 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     private bool sudahJalan = false;
     private PlayerMovement pm;
     private bool pemainDikunci = false;
+    private bool sceneBerakhir = false;         // true setelah MatikanScene() dipanggil (level 4 ke atas)
+    private bool tutorialBerjalan = false;      // true selama box tutorial tampil (waktu mungkin sedang dihentikan)
 
     // Penahan ukuran mahasiswa: selama adegan, ukurannya dikembalikan kalau ada yang mengubahnya (mis. Animator saat duduk)
     private Transform trMahasiswa;
@@ -124,6 +131,12 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     private bool tutorialSudahTampil = false;
     private bool eventSudahDipanggil = false;
     private bool perluBerdiriDulu = false;      // true setelah adegan selesai: MC harus berdiri dulu sebelum bimbingan berikutnya bisa mulai
+
+    // Level 4 ke atas: scene ini tidak berfungsi lagi
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif >= levelBerakhir;
+    }
 
     void Start()
     {
@@ -191,16 +204,58 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel3Scene2
     public void SiapkanScene()
     {
+        if (sceneBerakhir || LevelSudahLewat()) return;   // level 4 ke atas: scene ini tidak disiapkan lagi
         siap = true;
         TerapkanSpriteMC();
         Debug.Log("[Adegan L3-S3] Scene 3 siap, menunggu MC duduk di kursi Research Center.");
+    }
+
+    // Mematikan scene ini total. Dipanggil otomatis dari Update begitu level 4 dimulai,
+    // dan boleh juga dipanggil dari event "Saat Masuk Level 4" kalau mau.
+    public void MatikanScene()
+    {
+        if (sceneBerakhir) return;
+        sceneBerakhir = true;
+
+        // Hentikan adegan yang sedang berjalan (jarang terjadi)
+        StopAllCoroutines();
+        HentikanSuaraBar();
+
+        // Waktu dikembalikan kalau sedang dihentikan oleh tutorial
+        if (tutorialBerjalan)
+        {
+            tutorialBerjalan = false;
+            if (hentikanWaktuSaatTutorial) Time.timeScale = 1f;
+        }
+
+        // MC dibebaskan kalau sedang dikunci adegan ini
+        if (kursiMC != null) kursiMC.TerkunciEksternal = false;
+        KunciPemain(false);
+
+        // Bersihkan semua tampilan scene ini
+        kunciUkuran = false;
+        ukuranOtomatis = false;
+        cooldownAktif = false;
+        siap = false;
+        sudahJalan = true;   // tidak akan mulai lagi
+
+        if (mahasiswa != null) mahasiswa.SetActive(false);
+        SembunyikanSemua(boxDialog);
+        SembunyikanSemua(boxTutorial);
+        if (boxReward != null) boxReward.SetActive(false);
+        if (overlayHitam != null) overlayHitam.SetActive(false);
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (objekCooldown != null) objekCooldown.SetActive(false);
+        if (redupkanKursi && spriteKursiMC != null) spriteKursiMC.color = warnaAsliKursi;
+
+        Debug.Log("[Adegan L3-S3] Level " + DaftarMisi.levelAktif + ": Scene 3 Level 3 dimatikan.");
     }
 
     // Menu tes: saat Play, klik kanan judul komponen ini di Inspector, lalu pilih menu ini
     [ContextMenu("Tes Adegan (langsung mulai)")]
     private void TesAdegan()
     {
-        if (sudahJalan) return;
+        if (sudahJalan || sceneBerakhir) return;
         siap = true;
         sudahJalan = true;
         StartCoroutine(Alur());
@@ -208,6 +263,10 @@ public class AdeganLevel3Scene3 : MonoBehaviour
 
     void Update()
     {
+        // Level 4 ke atas: scene ini mati total (otomatis, tanpa menunggu event)
+        if (!sceneBerakhir && LevelSudahLewat()) MatikanScene();
+        if (sceneBerakhir) return;
+
         // Lingkaran cooldown terisi bertahap
         if (cooldownAktif) TickCooldown();
 
@@ -260,6 +319,7 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     // LateUpdate jalan setelah Animator: kalau ukuran mahasiswa berubah (mis. saat duduk), langsung dikembalikan
     void LateUpdate()
     {
+        if (sceneBerakhir) return;
         if (!kunciUkuran || trMahasiswa == null) return;
 
         Vector3 target = skalaTetap;
@@ -618,6 +678,7 @@ public class AdeganLevel3Scene3 : MonoBehaviour
     {
         if (boxTutorial == null || boxTutorial.Length == 0) yield break;
 
+        tutorialBerjalan = true;
         if (hentikanWaktuSaatTutorial) Time.timeScale = 0f;
 
         // Urutan penting: overlay dulu, baru box (box harus tampil di atas overlay)
@@ -631,6 +692,7 @@ public class AdeganLevel3Scene3 : MonoBehaviour
 
         if (overlayHitam != null) overlayHitam.SetActive(false);
         if (hentikanWaktuSaatTutorial) Time.timeScale = 1f;
+        tutorialBerjalan = false;
     }
 
     // Box tampil satu per satu: Space (atau klik kiri) menutup box dan lanjut ke berikutnya

@@ -20,6 +20,13 @@ public class ChairInteraction : MonoBehaviour
     public GameObject dialogueBoxUI;      // Box Teks / Dialogue Manager
     public bool dialogMuncullagiDiLevel2 = false;   // false = di Level 2 box dialog ini TIDAK muncul lagi saat duduk. true = muncul lagi saat duduk pertama kali di Level 2
 
+    [Header("Kursi Diisi NPC Lain (Level 3, 4, 5)")]
+    public bool diisiNPCDiLevelAtas = true;     // true = mulai level di bawah, kursi kelas ditempati NPC lain dan MC tidak bisa duduk di sini
+    public int levelDiisiNPC = 3;               // Level pertama kursi diisi NPC (dibaca dari DaftarMisi.levelAktif)
+    public int levelSampaiNPC = 5;              // Level terakhir kursi diisi NPC. Level 1 dan 2: tidak ada NPC, kursi berfungsi seperti biasa (MC mengajar)
+    public GameObject npcPengisiKursi;          // NPC yang duduk di kursi kelas (letakkan di kursi, nonaktif di awal). Muncul otomatis mulai level di atas
+
+
     [Header("Panah Hanya Untuk Scene 2")]
     public bool panahHanyaSekali = true;            // true = setelah duduk pertama kali, panah tidak muncul lagi walau dinyalakan script lain
     public GameObject[] panahLainDimatikan;         // Opsional: panah lain yang juga tidak boleh muncul lagi setelah duduk pertama kali
@@ -47,6 +54,15 @@ public class ChairInteraction : MonoBehaviour
     private bool level2Aktif = false;        // true setelah SiapkanLevelBaru() dipanggil: panah selalu dimatikan di level 2
     private bool sudahPernahDialog = false;   // true setelah dialog muncul di duduk pertama
     private float waktuDuduk = 0f;
+    private bool diisiNPC = false;           // true selama kursi ditempati NPC lain (level 3 ke atas)
+    private bool paksaDiisiNPC = false;      // true kalau AturKursiDiisiNPC(true) dipanggil dari event (tidak bergantung pada angka level)
+    private int levelTerlapor = -1;          // untuk log Console saat level berubah
+
+    void Awake()
+    {
+        // NPC pengganti tidak ada di level 1 dan 2: disembunyikan sejak awal
+        if (npcPengisiKursi != null) npcPengisiKursi.SetActive(false);
+    }
 
     void Start()
     {
@@ -54,6 +70,7 @@ public class ChairInteraction : MonoBehaviour
 
         if (lecturerSitting != null) lecturerSitting.SetActive(false);
         if (promptUI != null) promptUI.SetActive(false);
+        if (npcPengisiKursi != null) npcPengisiKursi.SetActive(false);
 
         // Pastikan box teks tertutup di awal game
         if (dialogueBoxUI != null) dialogueBoxUI.SetActive(false);
@@ -110,11 +127,52 @@ public class ChairInteraction : MonoBehaviour
         Scene2Terbuka = false;
     }
 
+    // Dipanggil dari event "Saat Masuk" popup Level 3 / 4 / 5 (true) dan Level 2 (false): NPC di kursi langsung ada atau hilang,
+    // tanpa bergantung pada DaftarMisi.levelAktif. Cara cadangan kalau angka level belum terpasang.
+    public void AturKursiDiisiNPC(bool diisi)
+    {
+        paksaDiisiNPC = diisi;
+    }
+
+    // Level 3 ke atas: kursi kelas ditempati NPC lain, MC tidak bisa duduk di sini
+    private void PerbaruiKursiNPC()
+    {
+        int level = DaftarMisi.levelAktif;
+        bool harusDiisi = paksaDiisiNPC || (diisiNPCDiLevelAtas && level >= levelDiisiNPC && level <= levelSampaiNPC);
+
+        if (level != levelTerlapor)
+        {
+            levelTerlapor = level;
+            Debug.Log("[ChairInteraction] DaftarMisi.levelAktif = " + level + " (NPC di kursi aktif di level " + levelDiisiNPC + "-" + levelSampaiNPC
+                + "), NPC di kursi: " + (harusDiisi ? "ADA" : "TIDAK ADA") + ". Kalau sudah di Level 3 tapi angkanya masih 1 atau 2, AturLevelAktif belum terpasang di event masuk level.");
+        }
+
+        // Level 1 dan 2: NPC tetap mati walau ada yang menyalakannya
+        if (!harusDiisi && npcPengisiKursi != null && npcPengisiKursi.activeSelf) npcPengisiKursi.SetActive(false);
+
+        if (harusDiisi == diisiNPC) return;
+
+        diisiNPC = harusDiisi;
+
+        if (npcPengisiKursi != null) npcPengisiKursi.SetActive(harusDiisi);
+
+        if (harusDiisi)
+        {
+            if (isSitting) PaksaBerdiriSegera();
+            if (promptUI != null) promptUI.SetActive(false);
+            Debug.Log("[ChairInteraction] Level " + DaftarMisi.levelAktif + ": kursi kelas diisi NPC lain, MC tidak bisa duduk di sini.");
+        }
+    }
+
     void Update()
     {
+        PerbaruiKursiNPC();
+
         // Duduk
         if (playerIsClose && !isSitting && Input.GetKeyDown(tombolDuduk))
         {
+            if (diisiNPC) return;   // ada NPC di kursi
+
             if (!Scene2Terbuka)
             {
                 Debug.Log("[ChairInteraction] Tombol duduk ditekan, tapi kursi kelas belum bisa dipakai: Scene 1 belum selesai.");
@@ -256,7 +314,7 @@ public class ChairInteraction : MonoBehaviour
         if (other.CompareTag("Player") || other.gameObject == playerCharacter)
         {
             playerIsClose = true;
-            if (promptUI != null && !isSitting && Scene2Terbuka) promptUI.SetActive(true);
+            if (promptUI != null && !isSitting && Scene2Terbuka && !diisiNPC) promptUI.SetActive(true);
         }
     }
 

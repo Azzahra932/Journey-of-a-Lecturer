@@ -630,6 +630,97 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 24553817}
   m_CullTransparentMesh: 1
+--- !u!1 &27460910
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 27460912}
+  - component: {fileID: 27460911}
+  m_Layer: 0
+  m_Name: Tpngajar (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!212 &27460911
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 27460910}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 1
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: a6eb60ddaa4b9b14ebccce6917a12f06, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 5, y: 7.23}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!4 &27460912
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 27460910}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.99549073, z: -0, w: -0.094858624}
+  m_LocalPosition: {x: 6.0215, y: 0.7406, z: -0.0166}
+  m_LocalScale: {x: 0.10224696, y: 0.10224696, z: 0.10224696}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 190.886, z: 0}
 --- !u!1 &31818944
 GameObject:
   m_ObjectHideFlags: 0
@@ -1392,6 +1483,7 @@ GameObject:
   - component: {fileID: 58573443}
   - component: {fileID: 58573442}
   - component: {fileID: 58573448}
+  - component: {fileID: 58573449}
   m_Layer: 0
   m_Name: map
   m_TagString: Untagged
@@ -7303,7 +7395,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -21.849953, y: 9.079855}
+  m_Offset: {x: -21.849953, y: 9.138481}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -7313,7 +7405,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.9186859, y: 0.8125944}
+  m_Size: {x: 1.9186859, y: 0.69534206}
   m_EdgeRadius: 0
 --- !u!61 &58573427
 BoxCollider2D:
@@ -7349,7 +7441,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -19.816242, y: 6.876159}
+  m_Offset: {x: -19.816242, y: 6.479761}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -7359,7 +7451,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.846611, y: 2.2131662}
+  m_Size: {x: 1.846611, y: 2.091968}
   m_EdgeRadius: 0
 --- !u!61 &58573428
 BoxCollider2D:
@@ -7395,7 +7487,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -23.719975, y: 5.9436207}
+  m_Offset: {x: -23.719975, y: 6.1709013}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -7405,7 +7497,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.8736191, y: 3.706213}
+  m_Size: {x: 1.8736191, y: 3.2516513}
   m_EdgeRadius: 0
 --- !u!61 &58573429
 BoxCollider2D:
@@ -8326,6 +8418,52 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 1.4852829, y: 1.0962238}
+  m_EdgeRadius: 0
+--- !u!61 &58573449
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 58573297}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: -21.85326, y: 9.034546}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 53.333332, y: 29.999998}
+    newSize: {x: 80, y: 45}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1.9574051, y: 0.53962326}
   m_EdgeRadius: 0
 --- !u!1 &60815636
 GameObject:
@@ -15488,6 +15626,8 @@ MonoBehaviour:
   kaprodi: {fileID: 677828738}
   dudukOtomatis: 0
   lepasEvaluasiLevel1: 1
+  panahKeKursi:
+  - {fileID: 1287887836}
   spriteDudukMCLevel4: {fileID: 21300000, guid: 2f17d68966c494a43abb30de7a52e8ab, type: 3}
   scriptDijeda: []
   objekDisembunyikan: []
@@ -24192,6 +24332,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdeganLevel3Scene4
   langsungSiap: 0
+  hanyaDiLevelTertentu: 1
+  levelBerakhir: 4
   kursiPerpus: {fileID: 2061102789}
   laptopPerpusLama: {fileID: 1848934461}
   bukuLama: {fileID: 717007524}
@@ -25497,7 +25639,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: a4fd94a7f8a520d44931fae72497a475, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -26365,7 +26507,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: a4fd94a7f8a520d44931fae72497a475, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -26875,7 +27017,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: a4fd94a7f8a520d44931fae72497a475, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -34095,6 +34237,10 @@ MonoBehaviour:
   panahKeKursi: {fileID: 991676802}
   dialogueBoxUI: {fileID: 1802416070}
   dialogMuncullagiDiLevel2: 0
+  diisiNPCDiLevelAtas: 1
+  levelDiisiNPC: 3
+  levelSampaiNPC: 5
+  npcPengisiKursi: {fileID: 27460910}
   panahHanyaSekali: 1
   panahLainDimatikan: []
   titikBerdiri: {fileID: 1350829299}
@@ -43111,7 +43257,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 2
+  m_SortingOrder: 3
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: cdd2ded2960e0fa4cb72f07d51426d8b, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -46495,6 +46641,7 @@ MonoBehaviour:
   - {fileID: 349228887}
   hanyaDiLevelTertentu: 1
   levelMesin: 2
+  objekLevel2Disembunyikan: []
   titikMesin: {fileID: 433675296}
   jarakInteraksi: 1.2
   ikonE: {fileID: 660480451}
@@ -51312,6 +51459,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AdeganLevel2Scene4
   langsungSiap: 0
   tagPemain: Player
+  hanyaDiLevelTertentu: 1
+  levelAdegan: 2
+  sembunyikanDosenDiLevelAtas: 1
   dosenSeniorObjek: {fileID: 1883946181}
   titikDosenSenior: {fileID: 1123478022}
   sembunyikanDosenSetelahSelesai: 1
@@ -54742,6 +54892,112 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1287887836
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1287887839}
+  - component: {fileID: 1287887838}
+  - component: {fileID: 1287887837}
+  m_Layer: 0
+  m_Name: panahlv4sn1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1287887837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287887836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c5db95129ed4849b6af502708a97e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloatingArrow
+  amplitude: 0.3
+  frequency: 5
+--- !u!212 &1287887838
+SpriteRenderer:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287887836}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 4
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 21300000, guid: 106a27bfbecece442ae6ee8f23e76c74, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 0.94, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!4 &1287887839
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1287887836}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 23.17, y: -7.57, z: 0}
+  m_LocalScale: {x: 0.5553788, y: 0.7254486, z: 0.5959}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1290445349
 GameObject:
   m_ObjectHideFlags: 0
@@ -57476,7 +57732,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 4
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: a4fd94a7f8a520d44931fae72497a475, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -60276,6 +60532,8 @@ MonoBehaviour:
   cekJarak: 0
   interactionPoint: {fileID: 0}
   interactionDistance: 2
+  matikanDiLevelAtas: 1
+  levelLaptopMati: 3
   mulaiModeBerulang: 0
 --- !u!50 &1423579089
 Rigidbody2D:
@@ -64246,7 +64504,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -535.92, y: 314.57}
+  m_AnchoredPosition: {x: -235, y: 314.57}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1551017004
@@ -74047,10 +74305,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LaptopPerpusInteraction
   terbuka: 0
+  logDiagnosis: 1
+  hanyaDiLevelTertentu: 1
+  levelAktivitas: 2
+  sembunyikanLaptopDiLevelAtas: 0
   sembunyikanSebelumTerbuka: 1
   objekDisembunyikan: []
   kursiPerpus: {fileID: 2061102789}
-  tombolInteraksi: 32
+  tombolInteraksi: 101
+  jedaSetelahDuduk: 0.3
   petunjukTekanE: {fileID: 1919329451}
   boxPilihan1: {fileID: 1427104855}
   boxPilihan2: {fileID: 102355672}
@@ -78277,10 +78540,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LaptopPerpusInteraction
   terbuka: 0
+  logDiagnosis: 1
+  hanyaDiLevelTertentu: 1
+  levelAktivitas: 2
+  sembunyikanLaptopDiLevelAtas: 0
   sembunyikanSebelumTerbuka: 1
   objekDisembunyikan: []
   kursiPerpus: {fileID: 2061102789}
   tombolInteraksi: 32
+  jedaSetelahDuduk: 0.3
   petunjukTekanE: {fileID: 1919329451}
   boxPilihan1: {fileID: 1427104855}
   boxPilihan2: {fileID: 102355672}
@@ -81270,7 +81538,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 38}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2055555283
@@ -84321,6 +84589,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AdeganLevel3Scene3
   langsungSiap: 0
+  hanyaDiLevelTertentu: 1
+  levelBerakhir: 4
   kursiMC: {fileID: 1189051336}
   lepasBimbinganLevel1: 1
   spriteDudukMCLevel3: {fileID: 21300000, guid: 6288d0b1916211640bc12d64acd52af6, type: 3}
@@ -85240,6 +85510,7 @@ SceneRoots:
   - {fileID: 165706479}
   - {fileID: 106910116}
   - {fileID: 1417960650}
+  - {fileID: 1287887839}
   - {fileID: 1225216831}
   - {fileID: 617193023}
   - {fileID: 624597091}
@@ -85522,3 +85793,4 @@ SceneRoots:
   - {fileID: 548282484}
   - {fileID: 1257313461}
   - {fileID: 198509621}
+  - {fileID: 27460912}

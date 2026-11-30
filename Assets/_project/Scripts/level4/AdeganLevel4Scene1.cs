@@ -5,7 +5,8 @@ using UnityEngine.Events;
 
 // Level 4 - Scene 1 (Onboarding dan Pendidikan S3), Lokasi: Ruang Dosen -> Titik Panah
 //   1. Level 4 dimulai (event "Saat Masuk Level Berikutnya" di PopupLevel3Selesai) -> Scene 1 siap
-//   2. MC duduk di kursi dosen (sendiri, atau otomatis kalau "Duduk Otomatis" dicentang)
+//      Panah ke kursi muncul (opsional), menunjuk kursi dosen
+//   2. MC duduk di kursi dosen (sendiri, atau otomatis kalau "Duduk Otomatis" dicentang). Begitu duduk, panah ke kursi hilang
 //      Sprite duduk MC level 4 (kalau diisi) dipasang ke Sit Sprite milik Kursi Dosen sebelum MC duduk
 //   3. Kaprodi masuk menghampiri (jalur waypoint yang sama dengan Level 3 Scene 1) dan duduk
 //   4. Empat box dialog (Kaprodi, Pemain, Kaprodi, Pemain), Space untuk lanjut
@@ -30,6 +31,9 @@ public class AdeganLevel4Scene1 : MonoBehaviour
     public NPCCutscene kaprodi;                 // Kaprodi (kapdiam), jalur waypoint sama seperti Level 3 Scene 1
     public bool dudukOtomatis = false;          // false = MC berjalan ke kursi dan duduk sendiri. true = MC langsung didudukkan saat Scene 1 mulai
     public bool lepasEvaluasiLevel1 = true;     // true = duduk di kursi dosen tidak lagi memicu evaluasi / bimbingan level 1
+
+    [Header("Panah ke Kursi (muncul saat Scene 1 siap, hilang begitu MC duduk di kursi dosen)")]
+    public GameObject[] panahKeKursi;           // Panah yang menunjuk ke kursi dosen. Kosong = tanpa panah. Tidak muncul kalau Duduk Otomatis dicentang
 
     [Header("Sprite Duduk MC Level 4 (opsional)")]
     public Sprite spriteDudukMCLevel4;          // Sprite MC level 4 saat duduk (tampak belakang). Dipasang ke field Sit Sprite di Kursi Dosen. Kosong = sprite lama tidak diganti
@@ -95,6 +99,7 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         SembunyikanSemua(boxDialog);
         SembunyikanSemua(boxTutorial);
         SembunyikanSemua(panahKePintu);
+        SembunyikanSemua(panahKeKursi);
         if (overlayHitam != null) overlayHitam.SetActive(false);
         if (boxKalimat != null) boxKalimat.SetActive(false);
         if (layarHitam != null)
@@ -139,6 +144,7 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         if (sudahJalan) return;
         siap = true;
         sudahJalan = true;
+        SembunyikanSemua(panahKeKursi);
         TerapkanSpriteMC();
         StartCoroutine(Alur());
     }
@@ -150,6 +156,7 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         if (sudahJalan) return;
         siap = true;
         sudahJalan = true;
+        SembunyikanSemua(panahKeKursi);
         StartCoroutine(AlurTanpaKaprodi());
     }
 
@@ -174,9 +181,17 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         if (dudukOtomatis || kursiDosen.SedangDuduk)
         {
             sudahJalan = true;
+
+            // MC sudah duduk: panah ke kursi hilang
+            SembunyikanSemua(panahKeKursi);
+
             Debug.Log("[Adegan L4-S1] Adegan dimulai.");
             StartCoroutine(Alur());
+            return;
         }
+
+        // Scene siap tapi MC belum duduk: panah ke kursi tampil
+        TampilkanSemua(panahKeKursi);
     }
 
     // LateUpdate jalan setelah semua Update: kalau script lain menggeser MC dari kursi (mis. karena Space),
@@ -228,6 +243,16 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         }
     }
 
+    private void TampilkanSemua(GameObject[] daftar)
+    {
+        if (daftar == null) return;
+
+        foreach (GameObject b in daftar)
+        {
+            if (b != null && !b.activeSelf) b.SetActive(true);
+        }
+    }
+
     // Kursi dosen dipakai untuk adegan level 4, jadi duduk di sini tidak boleh memicu evaluasi / bimbingan level 1 lagi
     private void LepasEvaluasiLevel1()
     {
@@ -257,6 +282,7 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         LepasEvaluasiLevel1();
         TerapkanSpriteMC();
         JedaScriptLain(true);
+        SembunyikanSemua(panahKeKursi);
 
         // 1. MC duduk di kursi dosen (otomatis kalau diatur begitu), lalu dikunci di kursi
         if (dudukOtomatis && !kursiDosen.SedangDuduk)

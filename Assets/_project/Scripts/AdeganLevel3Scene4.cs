@@ -18,6 +18,7 @@ using TMPro;
 //   6. Energi berkurang, cooldown baterai mulai (layar laptop redup + baterai terisi)
 //   7. Setelah cooldown penuh, MC bisa duduk lagi dan memakai laptop berulang (langsung ikon E, pilihan jurnal, bar, poin, reward).
 //      Dialog awal, dialog selesai, dan tutorial hanya muncul pada aktivitas pertama (bisa diubah di Inspector).
+//   8. Mulai Level 4 (DaftarMisi.levelAktif >= Level Berakhir): scene ini mati total, tidak ikut ke level 4
 //
 // Script ini dipasang di objek apa saja (tidak perlu collider).
 // Cara menyambung dari Scene 3: di AdeganLevel3Scene3, event "Saat Adegan Selesai",
@@ -30,6 +31,10 @@ public class AdeganLevel3Scene4 : MonoBehaviour
 {
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 3 dulu
+
+    [Header("Batas Level (scene ini mati di level berikutnya)")]
+    public bool hanyaDiLevelTertentu = true;    // true = scene ini hanya berfungsi di Level 3. Mulai level berikutnya mati total
+    public int levelBerakhir = 4;               // Mulai level ini (4, 5, ...) scene ini berhenti otomatis (dibaca dari DaftarMisi.levelAktif)
 
     [Header("Kursi dan Laptop Perpustakaan")]
     public KursiPerpusInteraction kursiPerpus;  // Kursi perpustakaan (komponen KursiPerpusInteraction). Adegan mulai saat MC duduk di sini
@@ -122,6 +127,8 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     private int pilihanJujur = 0;               // 0 = belum memilih, 1 = jujur, 2 = bohong
     private int pilihan = 0;                    // 0 = belum memilih, 1 = Sinta 1-2, 2 = Sinta 3-4, 3 = Sinta 5-6
     private bool jagaObjekLama = false;         // true sejak Level 3 dimulai: objek tampilan lama dijaga tetap mati
+    private bool sceneBerakhir = false;         // true setelah MatikanScene() dipanggil (level 4 ke atas)
+    private bool tutorialBerjalan = false;      // true selama box tutorial tampil (waktu mungkin sedang dihentikan)
 
     // Cegah tombol E atau Space untuk DUDUK ikut terbaca sebagai E untuk laptop
     private bool dudukSebelumnya = false;
@@ -132,6 +139,12 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     private bool cooldownAktif = false;
     private float cooldownSelesaiPada = 0f;
     private float teksSembunyiPada = 0f;
+
+    // Level 4 ke atas: scene ini tidak berfungsi lagi
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif >= levelBerakhir;
+    }
 
     void Start()
     {
@@ -161,7 +174,7 @@ public class AdeganLevel3Scene4 : MonoBehaviour
         if (energyBar == null) energyBar = FindFirstObjectByType<EnergyBar>();
 
         // Mode tes: laptop lama langsung dimatikan (di game biasa, dimatikan lewat MulaiLevel3 saat Level 3 dimulai)
-        if (langsungSiap) MatikanLaptopLama();
+        if (langsungSiap && !LevelSudahLewat()) MatikanLaptopLama();
 
         // Pengaman: script ini hanya boleh dipasang di SATU objek
         AdeganLevel3Scene4[] semua = FindObjectsByType<AdeganLevel3Scene4>(FindObjectsSortMode.None);
@@ -201,6 +214,12 @@ public class AdeganLevel3Scene4 : MonoBehaviour
 
     void OnDestroy()
     {
+        LepasListenerTombol();
+    }
+
+    // Listener tombol dilepas supaya klik di tombol yang sama (kalau dipakai Level 4) tidak terbaca oleh scene ini
+    private void LepasListenerTombol()
+    {
         if (tombolJujur != null) tombolJujur.onClick.RemoveListener(PilihJujur);
         if (tombolBohong != null) tombolBohong.onClick.RemoveListener(PilihBohong);
 
@@ -213,6 +232,8 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     // Laptop perpustakaan lama dimatikan, jadi tidak bisa dipakai sebelum Scene 4 dimulai.
     public void MulaiLevel3()
     {
+        if (sceneBerakhir || LevelSudahLewat()) return;
+
         MatikanLaptopLama();
         Debug.Log("[Adegan L3-S4] Level 3 dimulai, laptop perpustakaan lama dimatikan sampai Scene 4.");
     }
@@ -220,17 +241,69 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel3Scene3
     public void SiapkanScene()
     {
+        if (sceneBerakhir || LevelSudahLewat()) return;   // level 4 ke atas: scene ini tidak disiapkan lagi
+
         siap = true;
         MatikanLaptopLama();   // pengaman kalau MulaiLevel3 lupa disambungkan
         TerapkanSpriteMC();
         Debug.Log("[Adegan L3-S4] Scene 4 siap, menunggu MC duduk di kursi perpustakaan.");
     }
 
+    // Mematikan scene ini total. Dipanggil otomatis dari Update begitu level 4 dimulai,
+    // dan boleh juga dipanggil dari event "Saat Masuk Level 4" kalau mau.
+    public void MatikanScene()
+    {
+        if (sceneBerakhir) return;
+        sceneBerakhir = true;
+
+        // Hentikan adegan yang sedang berjalan (jarang terjadi)
+        StopAllCoroutines();
+        HentikanSuaraBar();
+
+        // Waktu dikembalikan kalau sedang dihentikan oleh tutorial
+        if (tutorialBerjalan)
+        {
+            tutorialBerjalan = false;
+            if (hentikanWaktuSaatTutorial) Time.timeScale = 1f;
+        }
+
+        // Objek tampilan lama tidak dijaga lagi (Level 4 bebas memakai objek yang sama)
+        jagaObjekLama = false;
+
+        // Listener tombol dilepas supaya tidak ikut terbaca di Level 4
+        LepasListenerTombol();
+
+        // MC dibebaskan dari kunci kursi
+        if (kursiPerpus != null) kursiPerpus.TerkunciEksternal = false;
+
+        // Bersihkan semua tampilan scene ini
+        cooldownAktif = false;
+        siap = false;
+        sedangBerjalan = false;
+        sudahJalan = true;   // tidak akan mulai lagi
+
+        SembunyikanSemua(boxDialogAwal);
+        SembunyikanSemua(boxDialogSelesai);
+        SembunyikanSemua(boxTutorial);
+        if (overlayHitam != null) overlayHitam.SetActive(false);
+        if (boxReward != null) boxReward.SetActive(false);
+        if (ikonE != null) ikonE.SetActive(false);
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+        TampilkanPilihan(false);
+        TampilkanPilihanJujur(false);
+
+        Debug.Log("[Adegan L3-S4] Level " + DaftarMisi.levelAktif + ": Scene 4 Level 3 dimatikan.");
+    }
+
     // Menu tes: saat Play, klik kanan judul komponen ini di Inspector, lalu pilih menu ini
     [ContextMenu("Tes Adegan (langsung mulai, tanpa menunggu duduk)")]
     private void TesAdegan()
     {
-        if (sudahJalan) return;
+        if (sudahJalan || sceneBerakhir) return;
         siap = true;
         sudahJalan = true;
         StartCoroutine(Alur());
@@ -253,6 +326,10 @@ public class AdeganLevel3Scene4 : MonoBehaviour
 
     void Update()
     {
+        // Level 4 ke atas: scene ini mati total (otomatis, tanpa menunggu event)
+        if (!sceneBerakhir && LevelSudahLewat()) MatikanScene();
+        if (sceneBerakhir) return;
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);
@@ -408,6 +485,7 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     // LateUpdate jalan setelah semua Update: kalau script lama menyalakan lagi tampilannya, langsung dimatikan sebelum tampil di layar
     void LateUpdate()
     {
+        if (sceneBerakhir) return;
         if (jagaObjekLama) SembunyikanObjekLama();
     }
 
@@ -629,6 +707,7 @@ public class AdeganLevel3Scene4 : MonoBehaviour
     {
         if (boxTutorial == null || boxTutorial.Length == 0) yield break;
 
+        tutorialBerjalan = true;
         if (hentikanWaktuSaatTutorial) Time.timeScale = 0f;
 
         // Urutan penting: overlay dulu, baru box (box harus tampil di atas overlay)
@@ -642,6 +721,7 @@ public class AdeganLevel3Scene4 : MonoBehaviour
 
         if (overlayHitam != null) overlayHitam.SetActive(false);
         if (hentikanWaktuSaatTutorial) Time.timeScale = 1f;
+        tutorialBerjalan = false;
     }
 
     // Box tampil satu per satu: Space (atau klik kiri) menutup box dan lanjut ke berikutnya
