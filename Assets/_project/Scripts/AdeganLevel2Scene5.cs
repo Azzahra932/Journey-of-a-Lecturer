@@ -26,6 +26,10 @@ public class AdeganLevel2Scene5 : MonoBehaviour
     public bool hanyaDiLevelTertentu = true;    // true = podium hanya berfungsi di level di bawah (level lain: tidak bisa dipakai, panah tidak muncul)
     public int levelPodium = 2;                 // Level tempat podium berfungsi (dibaca dari DaftarMisi.levelAktif). Tes di level lain: pakai menu "Tes Adegan"
 
+    [Header("Penonton Conference Hall (hanya ada di Level Podium)")]
+    [Tooltip("Orang-orang yang duduk di conference hall. Isi semua objeknya (atau satu objek induknya). Di level selain Level Podium (Level 1, 3, 4, 5) semuanya dihilangkan, di Level Podium muncul seperti biasa.")]
+    public GameObject[] penontonObjek;
+
     [Header("Podium (MC mendekat, lalu tekan tombol)")]
     public Transform titikPodium;               // Objek kosong di tempat MC berdiri saat menyampaikan materi (di belakang podium)
     public float jarakPodium = 1.2f;            // Jarak MC ke titik podium supaya Space bisa ditekan (lingkaran kuning terlihat di Scene saat objek ini dipilih)
@@ -94,6 +98,7 @@ public class AdeganLevel2Scene5 : MonoBehaviour
     public UnityEvent saatAdeganSelesai;        // Dipanggil sekali, setelah Scene 5 pertama kali selesai (untuk menyambung ke scene berikutnya)
 
     private bool siap = false;
+    private bool penontonDisembunyikan = false;
     private bool sedangBerjalan = false;
     private bool sudahPernahSelesai = false;
     private bool eventSudahDipanggil = false;
@@ -202,9 +207,40 @@ public class AdeganLevel2Scene5 : MonoBehaviour
         StartCoroutine(Alur());
     }
 
+    // Penonton conference hall hanya ada di Level Podium. Di level lain dihilangkan, dan muncul lagi begitu masuk Level Podium
+    private void AturPenonton()
+    {
+        if (penontonObjek == null || penontonObjek.Length == 0) return;
+        if (!hanyaDiLevelTertentu) return;
+
+        bool levelPodiumAktif = DaftarMisi.levelAktif == levelPodium;
+
+        if (!levelPodiumAktif)
+        {
+            // Dijaga tiap frame, supaya kalau ada script lain yang menyalakan mereka, langsung dimatikan lagi
+            foreach (GameObject o in penontonObjek)
+            {
+                if (o != null && o.activeSelf) o.SetActive(false);
+            }
+
+            penontonDisembunyikan = true;
+        }
+        else if (penontonDisembunyikan)
+        {
+            foreach (GameObject o in penontonObjek)
+            {
+                if (o != null) o.SetActive(true);
+            }
+
+            penontonDisembunyikan = false;
+        }
+    }
+
     // Menunggu MC mendekati podium, lalu menekan tombol mulai
     void Update()
     {
+        AturPenonton();
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);

@@ -26,6 +26,11 @@ public class AdeganLevel4Scene2 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 1 dulu
 
+    [Header("Level Adegan")]
+    [Tooltip("Centang = Scene 2 ini hanya berfungsi di Level Adegan (Level 4). Mulai level berikutnya (Level 5 dst.) fungsinya dimatikan dan tampilannya dibersihkan.")]
+    public bool hanyaDiLevelTertentu = true;
+    public int levelAdegan = 4;
+
     [Header("Peneliti / Rekan Dosen di Pintu Laboratorium")]
     public GameObject[] penelitiObjek;          // Para peneliti yang berdiri di depan pintu. Nonaktif di awal, muncul saat Scene 2 siap
     public Transform titikPintu;                // Objek kosong di depan pintu laboratorium (dialog mulai saat MC mendekat)
@@ -52,6 +57,8 @@ public class AdeganLevel4Scene2 : MonoBehaviour
     [Header("Kursi dan Laptop Laboratorium")]
     public KursiPerpusInteraction kursiLab;     // Kursi di laboratorium (komponen KursiPerpusInteraction). Otomatis dimatikan sampai dialog di pintu selesai
     public Sprite spriteDudukMCLevel4;          // Opsional: sprite MC level 4 saat duduk di kursi ini (dipasang ke gambar duduk kursi, sebelum MC duduk)
+    public Sprite spriteDudukMCLevel5;          // Sprite MC level 5 saat duduk di kursi lab. Dipakai mulai Level Sprite Baru, walau aktivitas laptop sudah mati. Kosong = tetap sprite level 4
+    public int levelSpriteBaru = 5;             // Mulai level ini, sprite duduk memakai sprite level 5
     public GameObject ikonE;                    // Ikon "E" di atas laptop laboratorium
     public KeyCode tombolInteraksi = KeyCode.E;
 
@@ -93,6 +100,12 @@ public class AdeganLevel4Scene2 : MonoBehaviour
     public GameObject canvasProgressBar;        // Objek induk bar (boleh objek yang sama dengan scene lain)
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
 
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
+
     [Header("Setelah Bar Selesai")]
     public int indexReward = -1;                // Nomor reward di RewardManager (muncul tiap selesai). -1 = pakai Box Reward di bawah (kalau diisi)
     public GameObject boxReward;                // Opsional: box reward buatan sendiri, dipakai kalau Index Reward = -1
@@ -126,6 +139,7 @@ public class AdeganLevel4Scene2 : MonoBehaviour
     private bool tutorialBarSudahTampil = false;
     private bool penelitiSudahHilang = false;
     private bool labLamaDimatikan = false;
+    private bool sudahDibersihkanLevelAtas = false;
     private bool peringatanKursiDitampilkan = false;
     private bool peringatanPenelitiKosong = false;
     private int pilihanJujur = 0;               // 0 = belum memilih, 1 = jujur, 2 = bohong
@@ -188,6 +202,36 @@ public class AdeganLevel4Scene2 : MonoBehaviour
             Debug.LogWarning("[Adegan L4-S2] Ada " + semua.Length + " objek yang memasang script AdeganLevel4Scene2. Pakai satu saja.");
     }
 
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
+    }
+
     void OnDestroy()
     {
         if (tombolJujur != null) tombolJujur.onClick.RemoveListener(PilihJujur);
@@ -217,9 +261,37 @@ public class AdeganLevel4Scene2 : MonoBehaviour
         Debug.Log("[Adegan L4-S2] Level 4 dimulai, laboratorium Level 3 dimatikan sampai Scene 2 Level 4.");
     }
 
+    // True kalau level game sudah melewati level adegan ini (mis. sudah Level 5)
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAdegan;
+    }
+
+    // Level sudah lewat: semua tampilan Scene 2 Level 4 dimatikan (sekali saja)
+    private void BersihkanLevelAtas()
+    {
+        if (sudahDibersihkanLevelAtas) return;
+        sudahDibersihkanLevelAtas = true;
+
+        cooldownAktif = false;
+
+        SembunyikanSemua(penelitiObjek);
+        if (ikonE != null) ikonE.SetActive(false);
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+        HentikanSuaraBar();
+
+        Debug.Log("[Adegan L4-S2] Level " + DaftarMisi.levelAktif + ": Scene 2 Level 4 dimatikan (hanya berfungsi di Level " + levelAdegan + ").");
+    }
+
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel4Scene1
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;
+
         siap = true;
         MatikanLabLevel3();
         SembunyikanPenelitiLevel3();
@@ -298,6 +370,9 @@ public class AdeganLevel4Scene2 : MonoBehaviour
 
     void Update()
     {
+        // Level 5: sprite duduk kursi lab tetap sprite level 5, walau aktivitas laptop sudah mati
+        if (SpriteBaruAktif()) TerapkanSpriteMC();
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);
@@ -306,6 +381,13 @@ public class AdeganLevel4Scene2 : MonoBehaviour
         if (cooldownAktif) TickCooldown();
 
         if (sedangBerjalan) return;
+
+        // Level 5 dst.: fungsi Scene 2 Level 4 dimatikan
+        if (LevelSudahLewat())
+        {
+            BersihkanLevelAtas();
+            return;
+        }
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play
         if (!siap && !langsungSiap) return;
@@ -393,13 +475,23 @@ public class AdeganLevel4Scene2 : MonoBehaviour
             StartCoroutine(AlurLaptop());
     }
 
-    // Pasang sprite MC level 4 ke gambar duduk kursi (harus sebelum MC duduk)
+    // True kalau level game sudah mencapai Level Sprite Baru (Level 5) dan sprite level 5 sudah diisi
+    private bool SpriteBaruAktif()
+    {
+        return spriteDudukMCLevel5 != null && DaftarMisi.levelAktif >= levelSpriteBaru;
+    }
+
+    // Pasang sprite MC ke gambar duduk kursi (harus sebelum MC duduk).
+    // Level 4 memakai sprite level 4, Level 5 memakai sprite level 5 (kursi tetap bisa diduduki, tanpa aktivitas laptop)
     private void TerapkanSpriteMC()
     {
-        if (kursiLab == null || spriteDudukMCLevel4 == null || kursiLab.spriteDuduk == null) return;
+        if (kursiLab == null || kursiLab.spriteDuduk == null) return;
 
-        SpriteRenderer sr = kursiLab.spriteDuduk.GetComponent<SpriteRenderer>();
-        if (sr != null && sr.sprite != spriteDudukMCLevel4) sr.sprite = spriteDudukMCLevel4;
+        Sprite target = SpriteBaruAktif() ? spriteDudukMCLevel5 : spriteDudukMCLevel4;
+        if (target == null) return;
+
+        SpriteRenderer sr = kursiLab.spriteDuduk.GetComponentInChildren<SpriteRenderer>(true);
+        if (sr != null && sr.sprite != target) sr.sprite = target;
     }
 
     // Script laboratorium Level 3 dimatikan, dan tampilan sisanya (ikon E, baterai, layar redup) dibersihkan
@@ -559,6 +651,8 @@ public class AdeganLevel4Scene2 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasi)
         {
@@ -566,6 +660,8 @@ public class AdeganLevel4Scene2 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasi;
             yield return null;
         }
+
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

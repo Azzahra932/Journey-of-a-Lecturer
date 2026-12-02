@@ -20,6 +20,11 @@ public class AdeganLevel3Scene1 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa melewati pop-up Level 2 dulu
 
+    [Header("Level Adegan")]
+    [Tooltip("Centang = Scene 1 ini hanya berfungsi di Level Adegan (Level 3). Mulai level berikutnya (Level 4 dst.) adegan ini tidak bisa mulai lagi, supaya tidak ikut jalan bersama adegan level itu.")]
+    public bool hanyaDiLevelTertentu = true;
+    public int levelAdegan = 3;
+
     [Header("Referensi")]
     public InteractiveDesk kursiDosen;          // Kursi dosen di ruang dosen (meja kerja MC)
     public GameObject panahKeKursi;             // Opsional: panah yang menunjuk ke kursi dosen. Muncul saat Scene 1 siap, hilang begitu MC duduk
@@ -48,6 +53,7 @@ public class AdeganLevel3Scene1 : MonoBehaviour
     private bool sudahJalan = false;
     private bool kaprodiTiba = false;
     private bool peringatanKursiDitampilkan = false;
+    private bool sudahDibersihkanLevelAtas = false;
 
     private PlayerMovement pm;
     private readonly List<Behaviour> interaksiDimatikan = new List<Behaviour>();
@@ -74,9 +80,30 @@ public class AdeganLevel3Scene1 : MonoBehaviour
             Debug.LogWarning("[Adegan L3-S1] Ada " + semua.Length + " objek yang memasang script AdeganLevel3Scene1. Pakai satu saja, dan sambungkan event Level 3 ke objek itu.");
     }
 
+    // True kalau level game sudah melewati level adegan ini (mis. sudah Level 4)
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAdegan;
+    }
+
+    // Level sudah lewat dan adegan belum pernah mulai: tampilan Scene 1 Level 3 dibersihkan (sekali saja)
+    private void BersihkanLevelAtas()
+    {
+        if (sudahDibersihkanLevelAtas) return;
+        sudahDibersihkanLevelAtas = true;
+
+        SembunyikanPanah();
+        SembunyikanSemua(boxDialog);
+        SembunyikanSemua(boxTutorial);
+
+        Debug.Log("[Adegan L3-S1] Level " + DaftarMisi.levelAktif + ": Scene 1 Level 3 tidak dijalankan (hanya berfungsi di Level " + levelAdegan + ").");
+    }
+
     // Dipanggil dari event "Saat Masuk Level 3" di ManagerLevel2Selesai
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;
+
         siap = true;
         BatalkanLevel2();
         LepasEvaluasiLevel1();
@@ -100,6 +127,13 @@ public class AdeganLevel3Scene1 : MonoBehaviour
         if (sudahJalan)
         {
             SembunyikanPanah();
+            return;
+        }
+
+        // Level 4 dst.: adegan ini tidak bisa mulai lagi
+        if (LevelSudahLewat())
+        {
+            BersihkanLevelAtas();
             return;
         }
 

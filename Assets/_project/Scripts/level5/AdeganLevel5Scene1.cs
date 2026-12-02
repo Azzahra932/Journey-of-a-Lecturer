@@ -30,6 +30,7 @@ public class AdeganLevel5Scene1 : MonoBehaviour
     public KursiPerpusInteraction kursiRektorPerpus;    // Kalau kursinya memakai komponen KursiPerpusInteraction
     public bool dudukOtomatis = false;                  // false = MC berjalan ke kursi dan duduk sendiri. true = MC langsung didudukkan (hanya untuk kursi InteractiveDesk)
     public bool lepasEvaluasiLevel1 = true;             // true = duduk di kursi InteractiveDesk tidak lagi memicu evaluasi / bimbingan level 1
+    public GameObject panahKeKursi;                     // Opsional: panah penunjuk ke kursi. Muncul saat Scene 1 siap, hilang begitu MC duduk (tidak muncul lagi setelah itu)
 
     [Header("Posisi Awal MC di Ruang Direktur (opsional)")]
     [Tooltip("Objek kosong di ruang direktur (dekat meja kerja). Saat Scene 1 siap, MC dipindah ke titik ini. Kosong = MC tidak dipindah (tetap di titik awal transisi).")]
@@ -79,6 +80,7 @@ public class AdeganLevel5Scene1 : MonoBehaviour
     private bool sudahJalan = false;
     private bool selesaiSemua = false;
     private bool peringatanKursiDitampilkan = false;
+    private bool panahSelesai = false;          // true setelah MC duduk: panah ke kursi tidak muncul lagi
 
     private PlayerMovement pm;
     private readonly List<Behaviour> interaksiDimatikan = new List<Behaviour>();
@@ -98,6 +100,7 @@ public class AdeganLevel5Scene1 : MonoBehaviour
         SembunyikanSemua(boxTutorial);
         if (kaprodi != null) kaprodi.gameObject.SetActive(false);
         if (overlayHitam != null) overlayHitam.SetActive(false);
+        if (panahKeKursi != null) panahKeKursi.SetActive(false);   // Panah baru muncul saat Scene 1 siap (diatur di Update)
 
         // Objek gambar duduk MC level 5 disembunyikan saat Play (baru muncul saat MC duduk, lewat kursi)
         if (objekDudukMCLevel5 != null) objekDudukMCLevel5.SetActive(false);
@@ -166,9 +169,23 @@ public class AdeganLevel5Scene1 : MonoBehaviour
         StartCoroutine(Alur());
     }
 
+    // Panah ke kursi: muncul saat Scene 1 siap, hilang begitu MC duduk (atau adegan mulai), dan tidak menyala lagi setelahnya
+    private void AturPanah()
+    {
+        if (panahKeKursi == null) return;
+        if (!siap && !langsungSiap) return;
+
+        if (sudahJalan || MCSedangDuduk()) panahSelesai = true;
+
+        bool tampil = !panahSelesai;
+        if (panahKeKursi.activeSelf != tampil) panahKeKursi.SetActive(tampil);
+    }
+
     // Menunggu MC duduk di kursi ruang direktur (atau langsung mulai kalau Duduk Otomatis dicentang)
     void Update()
     {
+        AturPanah();
+
         if (sudahJalan) return;
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play

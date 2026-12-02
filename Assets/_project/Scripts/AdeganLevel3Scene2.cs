@@ -23,6 +23,11 @@ public class AdeganLevel3Scene2 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 1 dulu
 
+    [Header("Level Adegan")]
+    [Tooltip("Centang = Scene 2 ini hanya berfungsi di Level Adegan (Level 3). Mulai level berikutnya (Level 4 dst.) fungsinya dimatikan dan tampilannya dibersihkan.")]
+    public bool hanyaDiLevelTertentu = true;
+    public int levelAdegan = 3;
+
     [Header("Peneliti di Pintu Laboratorium")]
     public GameObject penelitiObjek;            // Peneliti yang berdiri di depan pintu. Nonaktif di awal, muncul saat Scene 2 siap
     public Transform titikPintu;                // Objek kosong di depan pintu laboratorium (dialog mulai saat MC mendekat)
@@ -102,6 +107,7 @@ public class AdeganLevel3Scene2 : MonoBehaviour
     private bool peringatanKursiDitampilkan = false;
     private bool tutorialBarSudahTampil = false;
     private bool penelitiSudahHilang = false;
+    private bool sudahDibersihkanLevelAtas = false;
 
     private PlayerMovement pm;
     private bool pemainDikunci = false;
@@ -159,9 +165,38 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         Gizmos.DrawWireSphere(titikPintu.position, jarakPintu);
     }
 
+    // True kalau level game sudah melewati level adegan ini (mis. sudah Level 4)
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAdegan;
+    }
+
+    // Level sudah lewat: semua tampilan Scene 2 Level 3 dimatikan (sekali saja)
+    private void BersihkanLevelAtas()
+    {
+        if (sudahDibersihkanLevelAtas) return;
+        sudahDibersihkanLevelAtas = true;
+
+        cooldownAktif = false;
+
+        if (penelitiObjek != null) penelitiObjek.SetActive(false);
+        if (ikonE != null) ikonE.SetActive(false);
+        if (panahKeKursi != null) panahKeKursi.SetActive(false);
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+        HentikanSuaraBar();
+
+        Debug.Log("[Adegan L3-S2] Level " + DaftarMisi.levelAktif + ": Scene 2 Level 3 dimatikan (hanya berfungsi di Level " + levelAdegan + ").");
+    }
+
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel3Scene1
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;
+
         siap = true;
         if (penelitiObjek != null) penelitiObjek.SetActive(true);
         Debug.Log("[Adegan L3-S2] Scene 2 siap, Peneliti menunggu di pintu laboratorium.");
@@ -187,6 +222,13 @@ public class AdeganLevel3Scene2 : MonoBehaviour
         if (cooldownAktif) TickCooldown();
 
         if (sedangBerjalan) return;
+
+        // Level 4 dst.: fungsi Scene 2 Level 3 dimatikan
+        if (LevelSudahLewat())
+        {
+            BersihkanLevelAtas();
+            return;
+        }
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play
         if (!siap && !langsungSiap) return;

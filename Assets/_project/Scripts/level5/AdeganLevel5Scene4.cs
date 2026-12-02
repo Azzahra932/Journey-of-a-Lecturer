@@ -61,6 +61,12 @@ public class AdeganLevel5Scene4 : MonoBehaviour
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
     public float durasiBar = 15f;               // Lama bar berputar (detik)
 
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
+
     [Header("Hasil Setiap Selesai")]
     public int jumlahPoin = 5;                  // Poin yang didapat
     public int indexReward = -1;                // Nomor reward di RewardManager. -1 = tanpa reward
@@ -109,6 +115,9 @@ public class AdeganLevel5Scene4 : MonoBehaviour
 
     public bool SedangSibuk { get { return sedangBerjalan; } }
 
+    // True kalau Scene 3 Level 5 sudah selesai (Scene 4 siap). Dibaca AdeganLevel2Scene6 untuk memunculkan orang di community center
+    public bool SudahSiap { get { return siap || langsungSiap; } }
+
     void Start()
     {
         siap = langsungSiap;
@@ -147,6 +156,36 @@ public class AdeganLevel5Scene4 : MonoBehaviour
         // Peneliti baru dimunculkan saat Scene 4 siap
         if (siap) PersiapanScene();
         else if (penelitiObjek != null) penelitiObjek.SetActive(false);
+    }
+
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
     }
 
     // Dipanggil dari event "Saat Adegan Selesai" di Scene 3 Level 5
@@ -192,6 +231,9 @@ public class AdeganLevel5Scene4 : MonoBehaviour
     {
         AdeganLevel2Scene6 s = scriptLevel2Scene6;
         if (s == null) return;
+
+        // Orang di community center dimunculkan dulu (Scene 4 sudah siap), baru script Level 2 dimatikan
+        s.PerbaruiOrang();
 
         s.enabled = false;
 
@@ -449,6 +491,8 @@ public class AdeganLevel5Scene4 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasiBar)
         {
@@ -456,6 +500,8 @@ public class AdeganLevel5Scene4 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasiBar;
             yield return null;
         }
+
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

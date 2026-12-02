@@ -17,14 +17,27 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan scene sebelumnya
     public GameObject mitraObjek;               // Opsional: Mitra Pengabdian. Muncul saat Scene 6 siap. Kosong = sudah ada dari awal
+    public int levelMitra = 2;                  // Mitra ini milik Level 2. Di level lain (termasuk Level 5, yang punya peneliti sendiri) selalu disembunyikan
 
     [Header("Level Pengabdian")]
     public bool batasiLevel = true;             // true = kegiatan pengabdian hanya berfungsi di level yang terdaftar di bawah (level lain: ikon E tidak muncul, E tidak bekerja)
     public int[] levelBerfungsi = new int[] { 2, 5 };   // Level tempat pengabdian berfungsi (dibaca dari DaftarMisi.levelAktif). Default: level 2 dan 5, mati di level 3 dan 4
 
+    [Header("Orang di Community Center (hanya muncul di level pengabdian)")]
+    [Tooltip("Orang-orang yang ada di community center (peneliti / mitra di meja, penonton yang duduk, dll). Di Level 1, 3, dan 4 semuanya dihilangkan. Di Level 2 muncul seperti biasa. Di Level 5 muncul setelah Scene 3 Level 5 selesai (saat Scene 4 Level 5 siap).")]
+    public GameObject[] orangObjek;
+    [Tooltip("Script Scene 4 Level 5. Dipakai untuk tahu kapan Scene 3 Level 5 sudah selesai. Kosong = orang langsung muncul begitu Level 5 dimulai.")]
+    public AdeganLevel5Scene4 scriptLevel5Scene4;
+    public int levelTungguScene4 = 5;           // Level yang orangnya menunggu Scene 4 Level 5 siap dulu sebelum muncul
+
     [Header("Kursi")]
     public KursiPerpusInteraction kursiPengabdian;   // Kursi di community center (MC duduk sendiri dengan Space)
     public GameObject panahKeKursi;             // Opsional: panah penunjuk ke kursi. Muncul saat Scene 6 siap, hilang begitu MC duduk (tidak muncul lagi setelah itu)
+
+    [Header("Sprite Duduk MC Level 5 (kursi tetap bisa diduduki sebelum adegan pengabdian Level 5 dipanggil)")]
+    [Tooltip("Sprite MC level 5 saat duduk di kursi community center. Dipakai mulai Level Sprite Baru, bahkan sebelum Scene 4 Level 5 siap. Kosong = sprite duduk tidak diganti. Kalau kursi ini sudah memakai Objek Duduk MC Level 5 dari AdeganLevel5Scene4, kosongkan slot ini.")]
+    public Sprite spriteDudukMCLevel5;
+    public int levelSpriteBaru = 5;             // Mulai level ini, sprite duduk memakai sprite level 5
 
     [Header("Dialog Pertama (Mitra Pengabdian lalu Pemain)")]
     public GameObject[] boxDialog;              // Dua box dialog, dibuat di Hierarchy
@@ -72,6 +85,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     public UnityEvent saatKegiatanPertamaSelesai;   // Opsional: untuk menyambung ke scene berikutnya (Evaluasi)
 
     private bool siap = false;
+    private bool orangDisembunyikan = false;
     private bool dialogSelesai = false;
     private bool sedangBerjalan = false;
     private bool cooldownAktif = false;
@@ -110,7 +124,9 @@ public class AdeganLevel2Scene6 : MonoBehaviour
         }
         if (bayanganKursi != null) bayanganKursi.SetActive(false);
 
-        if (mitraObjek != null) mitraObjek.SetActive(siap);
+        AturMitra();
+
+        PerbaruiOrang();
     }
 
     void OnDisable()
@@ -147,7 +163,7 @@ public class AdeganLevel2Scene6 : MonoBehaviour
     public void SiapkanScene()
     {
         siap = true;
-        if (mitraObjek != null) mitraObjek.SetActive(true);
+        AturMitra();
         if (panahKeKursi != null && !panahKursiSelesai) panahKeKursi.SetActive(true);
         Debug.Log("[Adegan L2-S6] Scene 6 siap, menunggu MC duduk di kursi community center.");
     }
@@ -159,8 +175,90 @@ public class AdeganLevel2Scene6 : MonoBehaviour
         SiapkanScene();
     }
 
+    // True kalau level game sudah mencapai Level Sprite Baru (Level 5) dan sprite level 5 sudah diisi
+    private bool SpriteBaruAktif()
+    {
+        return spriteDudukMCLevel5 != null && DaftarMisi.levelAktif >= levelSpriteBaru;
+    }
+
+    // Di Level 5, kursi tetap bisa diduduki sebelum adegan pengabdian Level 5 dipanggil, tapi spritenya sprite level 5.
+    // Sprite dipasang ke gambar duduk kursi (harus sebelum MC duduk). Di level lain sprite tidak diubah.
+    private void TerapkanSpriteMC()
+    {
+        if (!SpriteBaruAktif()) return;
+        if (kursiPengabdian == null || kursiPengabdian.spriteDuduk == null) return;
+
+        SpriteRenderer sr = kursiPengabdian.spriteDuduk.GetComponentInChildren<SpriteRenderer>(true);
+        if (sr != null && sr.sprite != spriteDudukMCLevel5) sr.sprite = spriteDudukMCLevel5;
+    }
+
+    // Mitra hanya boleh tampil di Level Mitra (Level 2) dan setelah Scene 6 siap. Level 5 punya peneliti sendiri
+    private bool MitraBolehTampil()
+    {
+        return siap && DaftarMisi.levelAktif == levelMitra;
+    }
+
+    private void AturMitra()
+    {
+        if (mitraObjek == null) return;
+
+        bool tampil = MitraBolehTampil();
+        if (mitraObjek.activeSelf != tampil) mitraObjek.SetActive(tampil);
+    }
+
+    // Orang di community center: hanya ada di level pengabdian. Level lain dihilangkan.
+    // Di Level 5 mereka menunggu Scene 3 Level 5 selesai (Scene 4 Level 5 siap).
+    private bool OrangBolehTampil()
+    {
+        if (batasiLevel && !LevelBerfungsi()) return false;
+
+        if (DaftarMisi.levelAktif == levelTungguScene4 && scriptLevel5Scene4 != null)
+            return scriptLevel5Scene4.SudahSiap;
+
+        return true;
+    }
+
+    // Public supaya Scene 4 Level 5 bisa memanggilnya tepat sebelum script ini dimatikan
+    public void PerbaruiOrang()
+    {
+        AturMitra();
+
+        bool boleh = OrangBolehTampil();
+
+        if (!boleh)
+        {
+            // Dijaga tiap frame, supaya kalau ada script lain yang menyalakan mereka, langsung dimatikan lagi
+            if (orangObjek != null)
+            {
+                foreach (GameObject o in orangObjek)
+                {
+                    if (o != null && o.activeSelf) o.SetActive(false);
+                }
+            }
+
+            orangDisembunyikan = true;
+        }
+        else if (orangDisembunyikan)
+        {
+            if (orangObjek != null)
+            {
+                foreach (GameObject o in orangObjek)
+                {
+                    if (o != null) o.SetActive(true);
+                }
+            }
+
+            orangDisembunyikan = false;
+        }
+    }
+
     void Update()
     {
+        // Level 5: sprite duduk kursi dijaga tetap sprite level 5, walau adegan pengabdian Level 5 belum dipanggil
+        TerapkanSpriteMC();
+
+        PerbaruiOrang();
+
         // Teks "istirahat" hilang otomatis
         if (teksIstirahat != null && teksIstirahat.activeSelf && Time.time >= teksSembunyiPada)
             teksIstirahat.SetActive(false);

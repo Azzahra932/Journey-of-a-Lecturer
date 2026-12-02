@@ -23,6 +23,11 @@ public class AdeganLevel4Scene5 : MonoBehaviour
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan Scene 4 dulu (centang SEBELUM Play)
 
+    [Header("Level Adegan")]
+    [Tooltip("Centang = Scene 5 ini hanya berfungsi di Level Adegan (Level 4). Mulai level berikutnya (Level 5 dst.) fungsinya dimatikan dan tampilannya dibersihkan.")]
+    public bool hanyaDiLevelTertentu = true;
+    public int levelAdegan = 4;
+
     [Header("Tokoh di Dekat Pintu Perpustakaan (Kaprodi / peneliti)")]
     public GameObject tokohObjek;               // Tokoh yang menunggu di dekat pintu. Nonaktif di awal, muncul saat Scene 5 siap
     public Transform titikTokoh;                // Opsional: tokoh dipindahkan ke titik ini saat muncul (aman walau objeknya dipakai level lain)
@@ -96,6 +101,12 @@ public class AdeganLevel4Scene5 : MonoBehaviour
     public GameObject canvasProgressBar;        // Objek induk bar (boleh objek yang sama dengan scene lain)
     public Image circularProgressBar;           // Image bar (Image Type: Filled)
 
+    [Header("Sound Effect Bar Berputar")]
+    public AudioClip suaraBar;                  // File suara. Kosong = tanpa suara
+    [Range(0f, 1f)] public float volumeSuaraBar = 1f;
+    public bool suaraDiulang = true;            // true = suara diulang terus selama bar berputar
+    public AudioSource audioSource;             // Kosong = dibuat otomatis di objek ini
+
     [Header("Setelah Bar Selesai")]
     public int indexReward = -1;                // Nomor reward di RewardManager (muncul tiap selesai). -1 = pakai Box Reward di bawah (kalau diisi)
     public GameObject boxReward;                // Opsional: box reward buatan sendiri, dipakai kalau Index Reward = -1
@@ -128,6 +139,7 @@ public class AdeganLevel4Scene5 : MonoBehaviour
     private bool eventSudahDipanggil = false;
     private bool tutorialBarSudahTampil = false;
     private bool aktivitasLamaDimatikan = false;
+    private bool sudahDibersihkanLevelAtas = false;
     private bool peringatanKursiDitampilkan = false;
     private int pilihanJujur = 0;               // 0 = belum memilih, 1 = jujur, 2 = bohong
     private int pilihan = 0;                    // 0 = belum memilih, 1 sampai 4 = pilihan dari atas ke bawah
@@ -187,6 +199,36 @@ public class AdeganLevel4Scene5 : MonoBehaviour
         else if (tokohObjek != null) tokohObjek.SetActive(false);
     }
 
+    void OnDisable()
+    {
+        HentikanSuaraBar();
+    }
+
+    // ---------- Sound effect bar berputar ----------
+    private void MulaiSuaraBar()
+    {
+        if (suaraBar == null) return;
+        if (PengaturanAudio.SuaraMati) return;   // ikut pengaturan suara dari menu
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;   // suara 2D
+        }
+
+        audioSource.clip = suaraBar;
+        audioSource.loop = suaraDiulang;
+        audioSource.volume = volumeSuaraBar;
+        audioSource.Play();
+    }
+
+    private void HentikanSuaraBar()
+    {
+        if (audioSource != null && audioSource.isPlaying && audioSource.clip == suaraBar)
+            audioSource.Stop();
+    }
+
     void OnDestroy()
     {
         if (tombolJujur != null) tombolJujur.onClick.RemoveListener(PilihJujur);
@@ -206,9 +248,41 @@ public class AdeganLevel4Scene5 : MonoBehaviour
         Gizmos.DrawWireSphere(titikPintu.position, jarakPintu);
     }
 
+    // True kalau level game sudah melewati level adegan ini (mis. sudah Level 5)
+    private bool LevelSudahLewat()
+    {
+        return hanyaDiLevelTertentu && DaftarMisi.levelAktif > levelAdegan;
+    }
+
+    // Level sudah lewat: semua tampilan Scene 5 Level 4 dimatikan (sekali saja)
+    private void BersihkanLevelAtas()
+    {
+        if (sudahDibersihkanLevelAtas) return;
+        sudahDibersihkanLevelAtas = true;
+
+        cooldownAktif = false;
+
+        if (tokohObjek != null) tokohObjek.SetActive(false);
+        if (ikonE != null) ikonE.SetActive(false);
+        if (panahKeKursi != null) panahKeKursi.SetActive(false);
+        if (canvasProgressBar != null) canvasProgressBar.SetActive(false);
+        if (ikonBateraiLemah != null) ikonBateraiLemah.SetActive(false);
+        if (teksCooldown != null) teksCooldown.gameObject.SetActive(false);
+        if (teksIstirahat != null) teksIstirahat.SetActive(false);
+        if (spriteLaptop != null) spriteLaptop.color = warnaNormal;
+        HentikanSuaraBar();
+
+        // Kursi perpustakaan dikunci sampai dialog selesai. Kalau dialog tidak pernah terjadi, kursi dikembalikan supaya bisa dipakai level ini
+        if (kursiPerpus != null && !dialogSelesai) kursiPerpus.enabled = true;
+
+        Debug.Log("[Adegan L4-S5] Level " + DaftarMisi.levelAktif + ": Scene 5 Level 4 dimatikan (hanya berfungsi di Level " + levelAdegan + ").");
+    }
+
     // Dipanggil dari event "Saat Adegan Selesai" di AdeganLevel4Scene4
     public void SiapkanScene()
     {
+        if (LevelSudahLewat()) return;
+
         siap = true;
         MulaiScene();
         Debug.Log("[Adegan L4-S5] Scene 5 siap, tokoh menunggu di dekat pintu perpustakaan.");
@@ -309,6 +383,13 @@ public class AdeganLevel4Scene5 : MonoBehaviour
         }
 
         if (sedangBerjalan) return;
+
+        // Level 5 dst.: fungsi Scene 5 Level 4 dimatikan
+        if (LevelSudahLewat())
+        {
+            BersihkanLevelAtas();
+            return;
+        }
 
         // "Langsung Siap" dibaca di sini supaya juga berlaku kalau dicentang saat Play
         if (!siap && !langsungSiap) return;
@@ -524,6 +605,8 @@ public class AdeganLevel4Scene5 : MonoBehaviour
         if (canvasProgressBar != null) canvasProgressBar.SetActive(true);
         if (circularProgressBar != null) circularProgressBar.fillAmount = 0f;
 
+        MulaiSuaraBar();
+
         float timer = 0f;
         while (timer < durasi)
         {
@@ -531,6 +614,8 @@ public class AdeganLevel4Scene5 : MonoBehaviour
             if (circularProgressBar != null) circularProgressBar.fillAmount = timer / durasi;
             yield return null;
         }
+
+        HentikanSuaraBar();
 
         if (circularProgressBar != null) circularProgressBar.fillAmount = 1f;
         yield return new WaitForSeconds(0.3f);

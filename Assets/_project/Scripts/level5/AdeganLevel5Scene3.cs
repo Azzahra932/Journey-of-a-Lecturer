@@ -82,6 +82,7 @@ public class AdeganLevel5Scene3 : MonoBehaviour
     private bool selesaiSemua = false;
     private bool peringatanKursiDitampilkan = false;
     private bool scriptLamaDimatikan = false;
+    private bool peringatanSpriteKosong = false;
     private int pilihan = 0;                    // 0 = belum memilih, 1 = Ya, 2 = Tidak
 
     private PlayerMovement pm;
@@ -236,6 +237,10 @@ public class AdeganLevel5Scene3 : MonoBehaviour
     // MC langsung dikembalikan ke tempat duduknya. Objek tampilan lama juga dijaga tetap tersembunyi.
     void LateUpdate()
     {
+        // Selama MC duduk, gambar duduk level 5 dipasang ulang tiap frame (setelah semua script lain),
+        // supaya tidak ditimpa lagi oleh gambar duduk level 4 dari script / kursi lain
+        if ((siap || langsungSiap) && AdaKursi() && MCSedangDuduk()) TerapkanSpriteMC();
+
         if (objekDisembunyikan != null && (sudahJalan && !selesaiSemua))
         {
             foreach (GameObject o in objekDisembunyikan)
@@ -326,7 +331,15 @@ public class AdeganLevel5Scene3 : MonoBehaviour
             return;
         }
 
-        if (spriteDudukMCLevel5 == null) return;
+        if (spriteDudukMCLevel5 == null)
+        {
+            if (!peringatanSpriteKosong)
+            {
+                peringatanSpriteKosong = true;
+                Debug.LogWarning("[Adegan L5-S3] Objek Duduk MC Level 5 dan Sprite Duduk MC Level 5 sama-sama kosong di Inspector, jadi gambar duduk kursi tetap milik level sebelumnya. Isi salah satunya.");
+            }
+            return;
+        }
 
         if (kursiRektor != null)
         {

@@ -6,12 +6,15 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Loading.unity
+    guid: 5bea50257b275f449848b3dc6c4ef6eb
+  - enabled: 1
     path: Assets/MainMenu.unity
     guid: b30dec09ede9b734cb226905f66133b1
   - enabled: 1
     path: Assets/MainGameplay.unity
     guid: af154b27c28ed614baba574b668ebeaa
-  - enabled: 1
+  - enabled: 0
     path: Assets/kosongan.unity
     guid: 989e1203b205a224e982bfa8e3e25d8b
   m_configObjects: {}

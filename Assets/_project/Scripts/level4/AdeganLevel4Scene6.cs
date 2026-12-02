@@ -16,14 +16,15 @@ using UnityEngine.Events;
 // Cara menyambung: di scene sebelumnya (mis. AdeganLevel4Scene4), event "Saat Adegan Selesai",
 // tambahkan objek ini dan pilih fungsi SiapkanScene.
 // Untuk tes tanpa melewati scene sebelumnya: centang "Langsung Siap".
-// Script Scene 4 dimatikan sejak Scene 6 siap (isi slot Script Scene 4), supaya ikon E dan cooldown Scene 4 tidak muncul lagi di kursi yang sama.
+// Aktivitas laptop rektor milik Scene 4 tetap bisa diulang. Selama Scene 6 berjalan (isi slot Script Scene 4), Scene 4 hanya dijeda
+// supaya ikon E dan tombol E tidak bentrok di kursi yang sama. Setelah Scene 6 selesai, Scene 4 bisa dipakai lagi.
 public class AdeganLevel4Scene6 : MonoBehaviour
 {
     [Header("Syarat Mulai")]
     public bool langsungSiap = false;           // Centang untuk tes tanpa menyelesaikan scene sebelumnya
 
-    [Header("Script Scene 4 (dimatikan sejak Scene 6 siap)")]
-    public AdeganLevel4Scene4 scriptScene4;     // Script Scene 4 yang memakai kursi rektor yang sama. Kosong = tidak dimatikan
+    [Header("Script Scene 4 (dijeda selama Scene 6 berjalan, tidak dimatikan)")]
+    public AdeganLevel4Scene4 scriptScene4;     // Script Scene 4 yang memakai kursi rektor yang sama. Kosong = tidak dijeda
 
     [Header("Kursi Rektor (isi SALAH SATU sesuai komponen di kursinya)")]
     public KursiRektorInteraction kursiRektor;          // Kalau kursinya memakai script sendiri (KursiRektorInteraction)
@@ -56,7 +57,6 @@ public class AdeganLevel4Scene6 : MonoBehaviour
 
     private bool siap = false;
     private bool sudahJalan = false;
-    private bool scene4Dimatikan = false;
     private bool peringatanKursi = false;
     private bool peringatanBelumSiap = false;
     private bool dudukSebelumnya = false;
@@ -80,7 +80,6 @@ public class AdeganLevel4Scene6 : MonoBehaviour
     public void SiapkanScene()
     {
         siap = true;
-        MatikanScene4();
         Debug.Log("[Adegan L4-S6] Scene 6 siap, menunggu MC duduk di kursi rektor.");
     }
 
@@ -91,25 +90,14 @@ public class AdeganLevel4Scene6 : MonoBehaviour
         if (sudahJalan) return;
         siap = true;
         sudahJalan = true;
-        MatikanScene4();
         StartCoroutine(Alur());
     }
 
-    // Script Scene 4 dimatikan, dan tampilan sisanya (ikon E, baterai, layar redup) dibersihkan
-    private void MatikanScene4()
+    // Scene 4 dijeda selama Scene 6 berjalan (ikon E mati), lalu dilepas lagi supaya aktivitas laptop rektor bisa diulang
+    private void JedaScene4(bool jeda)
     {
-        if (scene4Dimatikan || scriptScene4 == null) return;
-        scene4Dimatikan = true;
-
-        scriptScene4.enabled = false;
-
-        if (scriptScene4.ikonE != null) scriptScene4.ikonE.SetActive(false);
-        if (scriptScene4.ikonBateraiLemah != null) scriptScene4.ikonBateraiLemah.SetActive(false);
-        if (scriptScene4.teksCooldown != null) scriptScene4.teksCooldown.gameObject.SetActive(false);
-        if (scriptScene4.teksIstirahat != null) scriptScene4.teksIstirahat.SetActive(false);
-        if (scriptScene4.spriteLaptop != null) scriptScene4.spriteLaptop.color = scriptScene4.warnaNormal;
-
-        Debug.Log("[Adegan L4-S6] Script Scene 4 dimatikan.");
+        if (scriptScene4 == null) return;
+        scriptScene4.Jeda(jeda);
     }
 
     void Update()
@@ -137,14 +125,14 @@ public class AdeganLevel4Scene6 : MonoBehaviour
             return;
         }
 
-        MatikanScene4();
-
         bool duduk = SedangDudukDiKursiRektor();
         if (duduk && !dudukSebelumnya) waktuMulaiDuduk = Time.time;
         dudukSebelumnya = duduk;
 
         // MC duduk di kursi rektor: Kaprodi otomatis dipanggil
-        if (duduk && Time.time - waktuMulaiDuduk >= jedaSetelahDuduk)
+        bool scene4Sibuk = scriptScene4 != null && scriptScene4.SedangSibuk;   // tunggu aktivitas laptop Scene 4 selesai dulu
+
+        if (duduk && !scene4Sibuk && Time.time - waktuMulaiDuduk >= jedaSetelahDuduk)
         {
             sudahJalan = true;
             Debug.Log("[Adegan L4-S6] MC duduk di kursi rektor, adegan dimulai.");
@@ -183,6 +171,7 @@ public class AdeganLevel4Scene6 : MonoBehaviour
     {
         // MC dikunci di kursi sampai tutorial selesai
         KunciKursi(true);
+        JedaScene4(true);
 
         // 1. Kaprodi datang dan duduk
         if (kaprodi == null)
@@ -230,6 +219,7 @@ public class AdeganLevel4Scene6 : MonoBehaviour
 
         // 5. MC dibebaskan, scene selesai
         KunciKursi(false);
+        JedaScene4(false);
 
         saatAdeganSelesai.Invoke();
 

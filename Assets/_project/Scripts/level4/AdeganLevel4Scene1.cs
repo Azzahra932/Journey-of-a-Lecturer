@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 
 // Level 4 - Scene 1 (Onboarding dan Pendidikan S3), Lokasi: Ruang Dosen -> Titik Panah
 //   1. Level 4 dimulai (event "Saat Masuk Level Berikutnya" di PopupLevel3Selesai) -> Scene 1 siap
@@ -37,6 +38,10 @@ public class AdeganLevel4Scene1 : MonoBehaviour
 
     [Header("Sprite Duduk MC Level 4 (opsional)")]
     public Sprite spriteDudukMCLevel4;          // Sprite MC level 4 saat duduk (tampak belakang). Dipasang ke field Sit Sprite di Kursi Dosen. Kosong = sprite lama tidak diganti
+
+    [Header("Sprite Duduk MC Level 5 (kursi dosen tetap bisa diduduki di Level 5, tanpa aktivitas)")]
+    public Sprite spriteDudukMCLevel5;          // Sprite MC level 5 saat duduk. Dipakai mulai Level Sprite Baru. Kosong = tetap sprite level 4
+    public int levelSpriteBaru = 5;             // Mulai level ini, sprite duduk memakai sprite level 5
 
     [Header("Dijeda Selama Adegan (opsional)")]
     [Tooltip("Script adegan Level 3 yang masih aktif dan bisa ikut membaca tombol E / Space di ruang dosen (mis. AdeganLevel3Scene5, AdeganLevel3Scene4). Dimatikan selama adegan ini, dinyalakan lagi di akhir.")]
@@ -163,6 +168,9 @@ public class AdeganLevel4Scene1 : MonoBehaviour
     // Menunggu MC duduk di kursi dosen (atau langsung mulai kalau Duduk Otomatis dicentang)
     void Update()
     {
+        // Level 5: sprite duduk dijaga tetap sprite level 5, walau adegan Scene 1 sudah selesai
+        if (SpriteBaruAktif()) TerapkanSpriteMC();
+
         if (sudahJalan) return;
 
         // "Langsung Siap" dibaca di sini (bukan hanya di Start) supaya juga berlaku kalau dicentang saat Play
@@ -262,17 +270,27 @@ public class AdeganLevel4Scene1 : MonoBehaviour
         if (kursiDosen.bimbinganScript != null) kursiDosen.bimbinganScript = null;
     }
 
-    // Pasang sprite MC level 4 sebagai sprite duduk di kursi dosen (harus sebelum MC duduk).
+    // True kalau level game sudah mencapai Level Sprite Baru (Level 5) dan sprite level 5 sudah diisi
+    private bool SpriteBaruAktif()
+    {
+        return spriteDudukMCLevel5 != null && DaftarMisi.levelAktif >= levelSpriteBaru;
+    }
+
+    // Pasang sprite MC sebagai sprite duduk di kursi dosen (harus sebelum MC duduk).
+    // Level 4 memakai sprite level 4, Level 5 memakai sprite level 5 (kursi tetap bisa diduduki, tanpa aktivitas).
     // InteractiveDesk memakai field sitSprite saat SitDown() (sprite pemain sendiri diganti, Animator dimatikan),
     // jadi cukup diisi dari sini.
     private void TerapkanSpriteMC()
     {
-        if (kursiDosen == null || spriteDudukMCLevel4 == null) return;
+        if (kursiDosen == null) return;
 
-        if (kursiDosen.sitSprite != spriteDudukMCLevel4)
+        Sprite target = SpriteBaruAktif() ? spriteDudukMCLevel5 : spriteDudukMCLevel4;
+        if (target == null) return;
+
+        if (kursiDosen.sitSprite != target)
         {
-            kursiDosen.sitSprite = spriteDudukMCLevel4;
-            Debug.Log("[Adegan L4-S1] Sprite duduk kursi dosen diganti ke sprite level 4.");
+            kursiDosen.sitSprite = target;
+            Debug.Log("[Adegan L4-S1] Sprite duduk kursi dosen diganti ke " + target.name + ".");
         }
     }
 
@@ -530,7 +548,11 @@ public class AdeganLevel4Scene1 : MonoBehaviour
             box.SetActive(true);
 
             // Box tutorial dipaksa tampil paling depan di Canvas-nya, di atas overlay hitam
-            if (keDepan) box.transform.SetAsLastSibling();
+            if (keDepan)
+            {
+                box.transform.SetAsLastSibling();
+                LaporBoxTutorial(box);
+            }
 
             if (!box.activeInHierarchy)
                 Debug.LogWarning("[Adegan L4-S1] Box '" + box.name + "' sudah diaktifkan tapi induknya (Canvas) nonaktif, jadi tidak tampil. Aktifkan induknya di Hierarchy.");
@@ -542,6 +564,41 @@ public class AdeganLevel4Scene1 : MonoBehaviour
                 yield return null;
 
             box.SetActive(false);
+        }
+    }
+
+    // Laporan di Console: keadaan box tutorial dan overlay saat tampil (untuk mencari tahu kenapa tampilannya tumpang tindih / terlalu gelap)
+    private void LaporBoxTutorial(GameObject box)
+    {
+        Canvas canvasBox = box.GetComponentInParent<Canvas>();
+        Canvas canvasOverlay = (overlayHitam != null) ? overlayHitam.GetComponentInParent<Canvas>() : null;
+        Image gambarOverlay = (overlayHitam != null) ? overlayHitam.GetComponent<Image>() : null;
+
+        string info = "[Adegan L4-S1] Info box tutorial '" + box.name + "': ";
+        info += "induk box=" + ((box.transform.parent != null) ? box.transform.parent.name : "-") + " (urutan " + box.transform.GetSiblingIndex() + ")";
+        info += ", induk overlay=" + ((overlayHitam != null && overlayHitam.transform.parent != null) ? overlayHitam.transform.parent.name : "-")
+              + ((overlayHitam != null) ? " (urutan " + overlayHitam.transform.GetSiblingIndex() + ")" : "");
+        info += ", Canvas box=" + ((canvasBox != null) ? canvasBox.name + " (sort " + canvasBox.sortingOrder + ", " + canvasBox.renderMode + ")" : "-");
+        info += ", Canvas overlay=" + ((canvasOverlay != null) ? canvasOverlay.name + " (sort " + canvasOverlay.sortingOrder + ", " + canvasOverlay.renderMode + ")" : "-");
+        info += ", alpha overlay=" + ((gambarOverlay != null) ? gambarOverlay.color.a.ToString("0.00") : "-");
+        Debug.Log(info);
+
+        if (overlayHitam != null && box.transform.parent != overlayHitam.transform.parent)
+            Debug.LogWarning("[Adegan L4-S1] Box tutorial '" + box.name + "' dan Overlay Hitam tidak berada di bawah induk yang SAMA (walau satu Canvas), jadi urutan tampilnya mengikuti induk masing-masing. Jadikan keduanya anak langsung dari Canvas yang sama.");
+
+        // Objek lain yang digambar DI ATAS overlay (satu induk dengan overlay, urutan di bawahnya di Hierarchy)
+        if (overlayHitam != null && overlayHitam.transform.parent != null)
+        {
+            Transform induk = overlayHitam.transform.parent;
+            string atas = "";
+
+            for (int i = overlayHitam.transform.GetSiblingIndex() + 1; i < induk.childCount; i++)
+            {
+                Transform c = induk.GetChild(i);
+                if (c.gameObject.activeSelf && c.gameObject != box) atas += c.name + ", ";
+            }
+
+            Debug.Log("[Adegan L4-S1] Objek aktif yang digambar di atas overlay (selain box): " + (atas.Length > 0 ? atas : "tidak ada"));
         }
     }
 
